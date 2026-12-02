@@ -85,9 +85,7 @@ test("the Topics tab sorts topics, by area too, filters them, and dots what chan
   }
 });
 
-test("a star keeps a topic first under Active, set from the list or its page", async ({
-  page,
-}) => {
+test("a star keeps a topic first under Active, set from the list or its page", async ({ page }) => {
   const t = topic();
   const u = topic(); // made last: first under Created
   await page.goto("/topics");
