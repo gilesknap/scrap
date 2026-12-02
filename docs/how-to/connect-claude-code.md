@@ -336,6 +336,7 @@ installer: {ref}`install-dls-claude`).
 | `/sc-edit <page> <change>` | Changes the text of an existing page with `edit_page`: a `dry_run` diff first, then the edit once you agree. `/sc-undo` reverts it. |
 | `/sc-done <todo>` | Ticks off a todo: its task boxes with `edit_page` (the todo becomes `done` when all are ticked), or, with no boxes, its status with `edit_meta`. A `dry_run` first; `/sc-undo` reverts it. |
 | `/sc-recent [period]` | What changed lately (default `1d`), by you and by Claude, from the `revisions` feed and `search`. Read-only. |
+| `/sc-catchup [since <date> [until <date>]]` | Catches scrap up with the Claude Code sessions that have no summary yet: one page per day from where the last one stopped (below); `since` and `until` fill a gap instead. A skill, not a command. Costly: it asks first. |
 | `/sc <words>` | An index: searches like `/sc-find`, or lists the commands above. |
 
 Install them for all your projects with one command:
@@ -352,20 +353,22 @@ as `.claude/commands` for one project). From a clone of this repository you can 
 `ln -sfn "$PWD"/commands/*.md ~/.claude/commands/`. Start a new Claude Code session afterwards,
 and type `/sc` to check that the commands are listed. Copy the files unchanged.
 
-The same command installs the `scrap-links` skill (`skills/scrap-links` in this repository).
-It makes every scrap item an answer surfaces a clickable link, in any question you ask about
+The same command installs the `scrap-links` and `sc-catchup` skills (`skills/` in this
+repository); `sc-catchup` is a skill because it carries a script (see [below](#catch-up-on-sessions-with-sc-catchup)).
+The `scrap-links` skill
+makes every scrap item an answer surfaces a clickable link, in any question you ask about
 scrap, not only in the `sc` commands: a todo, note or search result is shown as
-`[Title](url)`, never as a bare slug or plain title. It goes into
-`~/.claude/skills/scrap-links` (set `CLAUDE_SKILLS_DIR` to put it elsewhere, such as
-`.claude/skills` for one project). From a clone you can copy the folder yourself, or symlink it:
-`ln -sfn "$PWD"/skills/scrap-links ~/.claude/skills/`. To check it is loaded, start a new Claude
+`[Title](url)`, never as a bare slug or plain title. Each goes into
+`~/.claude/skills/<name>` (set `CLAUDE_SKILLS_DIR` to put them elsewhere, such as
+`.claude/skills` for one project). From a clone you can copy the folders yourself, or symlink them:
+`ln -sfn "$PWD"/skills/* ~/.claude/skills/`. To check it is loaded, start a new Claude
 Code session: `scrap-links` is listed when you ask "what skills do you have",
 and asking "what todos are for today" lists every todo as a link.
 
 These commands replace the earlier single `/s <verb>` skill (`/s post`, `/s tidy`, and so on), the
 `s-` and `sc-` skill sets that briefly preceded them, and the older `scrap-post` skill. Delete
-`~/.claude/skills/s`, `~/.claude/skills/s-*`, `~/.claude/skills/sc` and `~/.claude/skills/sc-*`
-(a skill and a command of the same name clash) and `~/.claude/skills/scrap-post` after installing
+`~/.claude/skills/s`, `~/.claude/skills/s-*`, `~/.claude/skills/sc` and the `~/.claude/skills/sc-*`
+named like a command in the table (a skill and a command of the same name clash; keep `sc-catchup`) and `~/.claude/skills/scrap-post` after installing
 these. The `scrap-to-gist` skill, which earlier releases installed, is removed
 too ([ADR 43](../explanations/decisions/0043-public-pages-a-static-site-scrap-pushes-to.md):
 public pages take its place, see [](publish-pages.md)); the installer leaves an
@@ -378,7 +381,9 @@ conversation, `/sc-summarise day` for the whole day), reusing existing tags and 
 writes; say "just post" to skip the question.
 
 The summary has a fixed layout: a one-line summary, then Findings, Decisions, Details and Open
-questions. It is a `note` unless it is a task (`todo`) or a longer reference (`doc`), carries
+questions. With `all` or `day` it ends with a `## Coverage` section (when it was written, and
+this session's id), so that `/sc-catchup` skips this session up to then; for that it runs one
+`date` command. It is a `note` unless it is a task (`todo`) or a longer reference (`doc`), carries
 the repository and date as its origin, and is sent with a random `key` so that a retry does not
 post twice. The command tells Claude to leave out secrets, credentials and private data. It
 appends to an earlier page only if that page was written by Claude (`written_by_claude` in
@@ -396,6 +401,30 @@ edit is a revision too, which `revert` (with `to_rev`) undoes, and `is:claude-ed
 text it changed. A bulk change
 given as a search is refused if it finds more than 50 pages unless `limit` is raised (up to
 200; naming the pages takes up to 200 as well), and Claude is told to try `dry_run` first. See "Kinds and tags" in [](../reference/mcp.md).
+
+(catch-up-on-sessions-with-sc-catchup)=
+
+### Catch up on sessions with `/sc-catchup`
+
+`/sc-catchup` writes the summaries you did not ask for at the time. It reads this machine's
+Claude Code transcripts (`~/.claude/projects`, plus any folders you name, such as a second
+account's), and writes one page per day since the last summary, tagged `kind/session-log` and
+`project/<slug>` for the day's main working directory. Sessions too small for a page of their own
+(fewer than 20 messages or under 30 kB of text) share one "minor sessions" page; new work on the
+day of the last page is appended to that page as a "Later" section.
+
+Each page ends with a `## Coverage` section: the time range it covers, the transcript folders
+read, and each session's last message time. That is how the next run knows where to start;
+leave it as it is. `/sc-summarise all` and `day` pages carry a shorter one naming only their own
+session, which a catch-up then skips up to that time. With no earlier page it asks how far back to go
+(default 7 days).
+
+The bundled `extract.py` strips the transcripts to their dialogue (no tool output, system
+reminders or loaded skills; subagent reports cut short), then one background agent per page
+drafts it. You see one list of the pages (day, title, tags, length) and nothing is posted until
+you agree. It is costly: a week of about 1.4 MB of dialogue took 7 agents and about 1.4 M
+tokens, so it shows the size first and offers to cap the range; days left out that way are not
+picked up later. It only runs when you type `/sc-catchup`, never on Claude's own initiative.
 
 ## Work on a phone page from Claude Code
 

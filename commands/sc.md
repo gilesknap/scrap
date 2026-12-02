@@ -16,6 +16,7 @@ argument-hint: <search words>
 - `/sc-edit <page> <change>`: change a page's text (dry run first)
 - `/sc-done <todo>`: tick off a todo
 - `/sc-recent [period]`: what changed lately
+- `/sc-catchup [since <date> [until <date>]]`: summarise the sessions that have no page yet, one page per day (costly; asks first)
 
 If the arguments are non-empty, behave as `/sc-find` with them as the query (a page URL is
 read, not searched for). Otherwise list the

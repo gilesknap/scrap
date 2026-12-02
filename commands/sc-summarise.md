@@ -20,7 +20,8 @@ The rest of the arguments, if any, are the title.
 
 Use ONLY the scrap MCP tools: `tags`, `search`, `read` and
 `write`, except for `day`, which also uses the scrap tools `revisions` and `topics`, and
-`ListAgents`, `SendMessage`, `gh` and `jq`. If there are no scrap tools, say so and point to `/sc`.
+`ListAgents`, `SendMessage`, `gh` and `jq`. `all` and `day` also run one Bash command for the
+[Coverage footer](#the-coverage-footer). If there are no scrap tools, say so and point to `/sc`.
 
 ## Gathering a day
 
@@ -112,6 +113,8 @@ With `all`:
   ids that matter, and whether each is merged, pushed or only local.
 - `## Open questions`: what is unresolved or left to do, as `- [ ]` boxes.
 
+With `all` or `day`, end the page with the Coverage footer below.
+
 Either way, link related pages as `[[slug]]` (it shows the page's title; `[[slug|words]]` only
 where other words read better). Tables, fenced code and ```` ```mermaid ````
 work; `- [ ]` shows as tickable boxes. Images only display when they are scrap's own photos.
@@ -131,6 +134,25 @@ from the title or date. Limits: title 200 characters, body 200 kB, origin 200, u
 **Appending** (`append_to`, a Claude page only): `write` still needs `title` and `origin`; pass
 the page's own title. `body` is added as a new section at the end, so give it its own heading
 rather than a summary line. `tags` are added to the page's existing ones.
+
+### The Coverage footer
+
+`/sc-catchup` reads it to know which sessions already have a summary. Run
+`date +%Y-%m-%dT%H:%M:%S%z; echo "${CLAUDE_CODE_SESSION_ID:-}"` just before writing: the time
+now, then this session's id. If the id is empty (Claude Code does not set it), leave the footer
+out. Otherwise end the page with this section, exactly in this form:
+
+```
+## Coverage
+
+- to: <the time now>
+- scope: listed
+- session <the session id>: last <the time now>
+```
+
+It says only this session is covered, up to its `last`; `day` lists this session only too,
+since it cannot read the others' transcripts. On an append, the footer ends the appended
+section.
 
 ## 3. Confirm, then post
 
