@@ -29,12 +29,14 @@ from .types import FieldEdit, Meta
 
 
 def _flagged(row: sqlite3.Row, when: str, now: Meta) -> Meta:
-    """A revision's state before or after (when) its change, with the public flag as
-    the page has it now unless that revision changed the flag (ADR 43): reverting a
-    tag change leaves a page public or private as it is."""
+    """A revision's state before or after (when) its change, with the public flag and
+    a topic's star as the page has them now unless that revision changed them (ADR
+    43): reverting a tag change leaves a page public or private, starred or not, as
+    it is."""
     meta = meta_of(row, when)
-    if row["public_before"] == row["public_after"]:
-        return meta._replace(public=now.public)
+    for flag in ("public", "starred"):
+        if row[f"{flag}_before"] == row[f"{flag}_after"]:
+            meta = meta._replace(**{flag: getattr(now, flag)})
     return meta
 
 
@@ -43,8 +45,8 @@ class RevisionsMixin(Core):
         self, revision: int, author: str, source: str, dry_run: bool = False
     ) -> dict[str, Any]:
         """Undo a metadata revision: give its page back the kind (fixed or not) and
-        tags it had just before it, so undoing later ones too (and its public flag,
-        if that revision changed it; else the flag stays as it is), and take off the
+        tags it had just before it, so undoing later ones too (and its public flag or
+        star, if that revision changed it; else it stays as it is), and take off the
         default fields its kind change added (those not changed since). The revert is
         a revision of its own, never folded into another, so it can be undone in
         turn: nothing is lost. No revision (None) if the page has them already.

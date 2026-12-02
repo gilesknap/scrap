@@ -1,0 +1,10 @@
+/* A topic's star (star.ts), on the Topics screen's rows and a topic page's chip: outlined, or
+   filled in its text colour once starred */
+.star.on .i path {
+  fill: currentColor;
+}
+/* A topic page's Star chip, first in its chip row (pagehead.ts), a chip as the due chip is;
+   starred, its star in --ink, not the chips' --ink-2 */
+.tags > .star.on .i {
+  color: var(--ink);
+}

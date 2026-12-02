@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import type { Source, TopicRow } from "../src/api";
 import { kindWord, ordered } from "../src/topic";
-import { groups, matches, said } from "../src/topics";
+import { chosen, groups, line, matches, said, sections } from "../src/topics";
 import { changed, dots, look, seen, seenTopic } from "../src/topicseen";
 import { dropStorage, storage } from "./helpers";
 
@@ -15,6 +15,11 @@ const row = (id: string, over: Partial<TopicRow> = {}): TopicRow => ({
   sources: 3,
   updated_at: "2026-10-25T10:00:00Z",
   area: "epics",
+  starred: false,
+  recent: 0,
+  created_at: "2026-10-20T10:00:00Z",
+  edited_at: "2026-10-25T10:00:00Z",
+  opened_at: null,
   ...over,
 });
 
@@ -45,6 +50,43 @@ it("filters by every word typed, in the title, summary or area, case aside", () 
 it("says how many sources and when", () => {
   expect(said(row("x", { sources: 1 }))).toMatch(/^1 source · /);
   expect(said(row("x", { sources: 4 }))).toMatch(/^4 sources · /);
+});
+
+it("says what each sort sorts by, then how many sources", () => {
+  const r = row("x", { sources: 4, recent: 2 });
+  expect(line(r, "active")).toBe("2 new in 30 days · 4 sources");
+  expect(line(row("x", { sources: 1 }), "active")).toBe("Nothing new in 30 days · 1 source");
+  expect(line(r, "created")).toMatch(/^Created .+ · 4 sources$/);
+  expect(line(r, "edited")).toMatch(/^Edited .+ · 4 sources$/);
+  expect(line(r, "read")).toBe("Not opened yet · 4 sources");
+  expect(line(row("x", { opened_at: "2026-10-26T10:00:00Z" }), "read")).toMatch(/^Read /);
+  expect(line(r, "area")).toBe(said(r));
+});
+
+it("lifts the starred into Starred under Active alone; the other sorts keep their order", () => {
+  const rows = [row("a", { starred: true }), row("b"), row("c", { starred: true, area: null })];
+  const ids = (secs: ReturnType<typeof sections>) =>
+    secs.map((s) => [s.label, s.items.map((r) => r.id)]);
+  expect(ids(sections(rows, "active"))).toEqual([
+    ["Starred", ["a", "c"]],
+    ["Most active", ["b"]],
+  ]);
+  expect(ids(sections([row("b")], "active"))).toEqual([["", ["b"]]]); // none starred
+  expect(ids(sections(rows, "created"))).toEqual([["", ["a", "b", "c"]]]);
+  expect(ids(sections(rows, "read"))).toEqual([["", ["a", "b", "c"]]]);
+  expect(ids(sections(rows, "area"))).toEqual([
+    ["epics", ["a", "b"]],
+    ["Other", ["c"]],
+  ]);
+});
+
+it("keeps the sort chosen on the device, Active if none or something else", () => {
+  const m = storage();
+  expect(chosen()).toBe("active");
+  m.set("scrap.topics.sort", "read");
+  expect(chosen()).toBe("read");
+  m.set("scrap.topics.sort", "nonsense");
+  expect(chosen()).toBe("active");
 });
 
 it("dots the topics new or changed since this device last looked, none the first time", () => {

@@ -1,6 +1,7 @@
-/* The Topics screen (topics.ts): a filter box, how many, then the topics grouped by area
-   (h2.label, as the Todos screen's groups), each a .list of text rows: no thumbnail or kind
-   icon (every row is a topic), so every title lines up. */
+/* The Topics screen (topics.ts): a filter box, how many and the sort, then the topics in
+   sections (h2.label, as the Todos screen's groups: Starred and Most active, or the areas),
+   each a .list of text rows: no thumbnail or kind icon (every row is a topic), so every title
+   lines up. */
 .topics section + section {
   margin-top: var(--s-4);
 }
@@ -23,4 +24,56 @@
   margin-top: 7px;
   border-radius: 50%;
   background: var(--accent);
+}
+/* A row's star: a 48 px ghost icon at its end, beside the row's link (never in it), in
+   --ink-2; starred, filled in --ink (no amber: that is for selection), as a Recent search's
+   pin is */
+.topics .list li {
+  display: flex;
+  align-items: stretch;
+}
+.topics .list li > a {
+  flex: 1;
+  min-width: 0;
+  padding-inline-end: 0;
+}
+.topics .list .star {
+  flex: none;
+  width: var(--tap);
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  color: var(--ink-2);
+}
+.topics .list .star.on {
+  color: var(--ink);
+}
+/* The sort: "Active ▾" in --t-sm --ink-2, a 48 px target, with the native picker laid over it
+   unseen (the phone's own list when tapped; 16 px so iOS does not zoom) */
+.tsort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: 0 var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.tsort .i {
+  width: 16px;
+  height: 16px;
+}
+.tsort select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.tsort:has(select:focus-visible) {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+  border-radius: var(--r-md);
 }

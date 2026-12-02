@@ -162,12 +162,20 @@ TOPICS = [  # title, key, summary, synthesis, source slugs, hours ago
 ]
 bylead = {p["slug"][:45]: p["slug"] for p in d["pages"]}
 sim_topics = {}
+# ---- topic sort and star mock: the owner's starred topics, and when each was last opened
+# (hours ago; None: never), for the Topics screen's Active and Read sorts
+STARRED = {"ioc-upkeep", "house"}
+OPENED = {"scrap-design": 2, "ioc-upkeep": 5, "garden": 30, "house": 60, "minds": 120}
 for title, key, summary, text, srcs, ago in TOPICS:
     t = page(title, "", "topic", {}, [], ago)
     t["captures"] = []
     d["pages"].append(t)
+    opened = OPENED.get(key)
     sim_topics[t["slug"]] = {"key": key, "summary": summary, "text": text,
-                             "sources": [bylead.get(x[:45], x) for x in srcs]}
+                             "sources": [bylead.get(x[:45], x) for x in srcs],
+                             "starred": key in STARRED,
+                             "opened_at": None if opened is None else
+                                 (SEED - timedelta(hours=opened)).strftime("%Y-%m-%dT%H:%M:%SZ")}
 ingest = {
     "Architecture whiteboard": {"state": "done", "image_kind": "whiteboard",
         "description": "A whiteboard sketch of scrap's architecture: the PWA talks to FastAPI, which stores pages in SQLite; an Ingest worker sits under FastAPI, with a note that Claude reads, summarises and redraws.",

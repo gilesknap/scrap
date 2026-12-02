@@ -105,7 +105,7 @@ export interface Page extends Summary {
   } | null;
   writeup?: Writeup | null; // a board page's, or a topic's synthesis (writeup.ts)
   topics?: PageRef[]; // the topics it is a source of (#261)
-  topic?: { key: string; sources: Source[] } | null; // set on a topic page
+  topic?: { key: string; starred: boolean; sources: Source[] } | null; // set on a topic page
   // Public pages (#497, docs/reference/public-site.md): on the public site; when it was last
   // published there (null: never, or not since it was made public); public_url its address
   // there and site the site's (both null without SCRAP_PUBLISH_SITE)
@@ -142,12 +142,17 @@ export interface Source extends PageRef {
   added_at: string;
   excluded: number;
 }
-/** A row of the topics index (GET /api/topics), grouped by area, the biggest first. */
+/** A row of the topics index (GET /api/topics?sort=), in the sort's order. */
 export interface TopicRow extends PageRef {
   summary: string; // its synthesis's lead ("" before one)
   sources: number; // how many are in
   updated_at: string; // its synthesis's time, else the page's
   area: string | null; // the top-level tag most common among its sources
+  starred: boolean; // the owner's star: first under the Active sort
+  recent: number; // how many of its sources' pages were made in the last 30 days
+  created_at: string; // the topic's
+  edited_at: string; // the later of its notes' last edit and its synthesis
+  opened_at: string | null; // when the app last showed it, on any device (null: never)
 }
 export interface Hit
   extends Pick<

@@ -234,13 +234,14 @@ It fakes these, in its `api()` dispatcher:
 | --- | --- |
 | `GET /healthz`, `GET /api/health` | Fixed answers. |
 | `GET /api/pages` | `limit`, `kind`. |
-| `GET`, `PATCH`, `DELETE /api/pages/{key}` | `PATCH` as JSON, or multipart with `edit` and `file` parts (an edit with files); `base_rev` is checked (409). |
+| `GET`, `PATCH`, `DELETE /api/pages/{key}` | `PATCH` as JSON, or multipart with `edit` and `file` parts (an edit with files); `base_rev` is checked (409); `starred` on a topic only (422 otherwise). |
+| `POST /api/pages/{key}/viewed` | A topic's `opened_at` (the Topics screen's Read sort). |
 | `POST /api/pages/{key}/undelete`, `GET /api/trash` | The trash. |
 | `GET /api/pages/{key}/download` | The page as a Markdown file. |
 | `POST /api/pages/{key}/enrich` | Queued, processing, then done with a canned summary, over four seconds. |
 | `GET /api/pinned` | The page with slug `pinned`, or null. |
 | `POST /api/captures` | JSON or multipart, by `fetch` or by `XMLHttpRequest` (upload progress). |
-| `GET /api/search`, `GET /api/search/facets`, `GET /api/tags`, `GET /api/topics` | Its own, simpler, query parser: words, phrases, `-` and the `kind:`, `tag:`, `is:`, `has:`, `image:`, `after:`, `before:`, `date:`, `due:`, `priority:`, `sort:`, `group:`, `media:` and `later:` filters. |
+| `GET /api/search`, `GET /api/search/facets`, `GET /api/tags`, `GET /api/topics` | Its own, simpler, query parser: words, phrases, `-` and the `kind:`, `tag:`, `is:`, `has:`, `image:`, `after:`, `before:`, `date:`, `due:`, `priority:`, `sort:`, `group:`, `media:` and `later:` filters. The topics in each `?sort=` (`mock.py` seeds stars and last-opened times). |
 | `GET /api/ingest`, `POST /api/ingest/resume` | Ingest on, not paused. |
 | `GET /api/captures/{cid}/files/{sha}/text`, `POST /api/captures/{cid}/reprocess` | A file's text; a canned redo. |
 | `GET`, `PUT /api/captures/{cid}/photos/{sha}/drawing`, `GET .../versions`, `POST .../restore` | Drawings, with versions. |

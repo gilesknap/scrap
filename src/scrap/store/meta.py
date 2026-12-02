@@ -5,6 +5,7 @@ import sqlite3
 from typing import Any
 
 from ..query import MEDIA, subtype_of
+from . import topics
 from .constants import (
     KIND_NAMES,
     KINDS,
@@ -36,19 +37,19 @@ from .types import FieldEdit, Meta
 # Later's status (one of STATUSES), and a todo's own values
 EDIT_FIELDS = ("media_type", "status", *TODO)
 STATUSES = ("open", "in_progress", "done", "cancelled")
+FLAGS = ("public", "starred")  # Meta's flags, each folded only with its own changes
 
 
 def _touched(
     before: Meta, after: Meta, added: dict[str, Any], was: dict[str, Any]
 ) -> frozenset[str]:
     """What a metadata change changes, for coalescing (#411): "meta" for its kind or
-    tags, "public" for the public flag (so a flag change folds only into one that
-    changed the flag alone), and the fields it set or took off unless its kind changed
-    (then they are that kind's defaults, part of the kind change). subtype follows
-    media_type."""
+    tags, "public" and "starred" for the public flag and a topic's star (so a flag
+    change folds only into one that changed that flag alone), and the fields it set or
+    took off unless its kind changed (then they are that kind's defaults, part of the
+    kind change). subtype follows media_type."""
     meta = {"meta"} if before[:3] != after[:3] else set()
-    if before.public != after.public:
-        meta.add("public")
+    meta |= {f for f in FLAGS if getattr(before, f) != getattr(after, f)}
     if (before.kind, before.fixed) != (after.kind, after.fixed):
         return frozenset(meta)
     keys = added.keys() | was.keys()
@@ -66,13 +67,14 @@ def _fits_todo(name: str, value: Value | None) -> bool:
 
 class MetaMixin(Core):
     def _meta(self, conn: sqlite3.Connection, page_id: str) -> Meta:
-        """A page's kind, whether it is fixed, tags and public flag, as page_meta_rev
-        has them."""
+        """A page's kind, whether it is fixed, tags, public flag and star, as
+        page_meta_rev has them."""
         row = conn.execute(
             "SELECT kind, kind_fixed, public FROM page WHERE id = ?", (page_id,)
         ).fetchone()
         tags = conn.execute("SELECT tag FROM tag WHERE page_id = ?", (page_id,))
-        return Meta(row[0], row[1], sorted(r[0] for r in tags), row[2])
+        tags = sorted(r[0] for r in tags)
+        return Meta(row[0], row[1], tags, row[2], topics.starred(conn, page_id))
 
     def _defaults(
         self, conn: sqlite3.Connection, page_id: str, kind: str, fields: dict[str, Any]
@@ -155,21 +157,22 @@ class MetaMixin(Core):
             conn.execute(
                 "UPDATE page_meta_rev SET kind_after = ?, fixed_after = ?,"
                 " tags_after = ?, fields_added = ?, fields_was = ?, updated_at = ?,"
-                " public_after = ? WHERE id = ?",
+                " public_after = ?, starred_after = ? WHERE id = ?",
                 (after.kind, after.fixed, json.dumps(after.tags), json.dumps(merged),
-                 json.dumps(merged_was), stamp, after.public, last["id"]),
+                 json.dumps(merged_was), stamp, after.public, after.starred,
+                 last["id"]),
             )  # fmt: skip
             return last["id"]
         cur = conn.execute(
             "INSERT INTO page_meta_rev (page_id, author, source, kind_before,"
             " kind_after, fixed_before, fixed_after, tags_before, tags_after,"
             " fields_added, fields_was, reverts, batch_id, created_at, updated_at,"
-            " public_before, public_after)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " public_before, public_after, starred_before, starred_after)"
+            f" VALUES ({', '.join('?' * 19)})",
             (page_id, author, source, before.kind, after.kind, before.fixed,
              after.fixed, json.dumps(before.tags), json.dumps(after.tags),
              json.dumps(added), json.dumps(was), reverts, batch, stamp, stamp,
-             before.public, after.public),
+             before.public, after.public, before.starred, after.starred),
         )  # fmt: skip
         return cur.lastrowid
 
@@ -271,6 +274,8 @@ class MetaMixin(Core):
             " WHERE id = ?",
             (after.kind, after.fixed, json.dumps(fields), after.public, page_id),
         )
+        if after.starred != before.starred:
+            topics.set_star(conn, page_id, after.starred)
         if any(k in TODO for k in added.keys() | dropped.keys() | was.keys()):
             write_todo(conn, page_id, values)
         if after.tags != before.tags:
@@ -304,6 +309,8 @@ class MetaMixin(Core):
             "kind_before": before.kind, "kind_after": after.kind,
             "fixed_before": bool(before.fixed), "fixed_after": bool(after.fixed),
             "public_before": bool(before.public), "public_after": bool(after.public),
+            "starred_before": bool(before.starred),
+            "starred_after": bool(after.starred),
             "tags_before": before.tags, "tags_after": after.tags,
             "tags_added": [t for t in after.tags if t not in before.tags],
             "tags_removed": [t for t in before.tags if t not in after.tags],
@@ -379,6 +386,7 @@ class MetaMixin(Core):
         batch: bool = False,
         fields: dict[str, Value | None] | None = None,
         public: bool | None = None,
+        starred: bool | None = None,
     ) -> dict[str, Any]:
         """Set the kind of these pages (ids or slugs; fixed, as the PWA's picker
         does, even if it is theirs already) and/or change their tags: add and remove
@@ -397,7 +405,8 @@ class MetaMixin(Core):
         the public flag (ADR 43): to True only one page at a time (OneAtATimeError
         for several pages, dry run too; a query's batch that finds one page is one),
         to False any number. Turning it off here only changes the flag: the caller
-        unpublishes after the commit (scrap.publish). Never the title or the text."""
+        unpublishes after the commit (scrap.publish). starred stars a topic or takes
+        its star off (refused for any other page). Never the title or the text."""
         put = self._field_puts(fields)
         # a todo's own values (due, priority): page_todo's, not fields
         todo_put = set(put) & set(TODO)
@@ -433,7 +442,10 @@ class MetaMixin(Core):
                     1 if kind else before.fixed,
                     sorted(set(new)),
                     before.public if public is None else int(public),
+                    before.starred if starred is None else int(starred),
                 )
+                if starred is not None:
+                    topics.check_star(conn, page["id"], page["slug"])
                 if len(after.tags) > MAX_TAGS:
                     raise InvalidError(f"{page['slug']}: over {MAX_TAGS} tags")
                 if "status" in put and before.kind not in ("todo", "consume"):

@@ -4,7 +4,7 @@ its write-up, so Regenerate and the owner's guidance are writeup_api's.
 Registered by app.create_app (add_routes)."""
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI
 
@@ -28,12 +28,18 @@ def marked(store: Store, hits: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def add_routes(app: FastAPI, store: Store, wake: Callable[[], None]) -> None:
     @app.get("/api/topics")
-    def topic_index() -> list[dict[str, Any]]:
-        """The topics (not in the trash), made from data with no model call, grouped
-        by area (the top-level tag most common among a topic's sources, the biggest
-        group first): id, slug, title, summary, sources (how many), updated_at and
-        area."""
-        return enrich.topic_index(store)
+    def topic_index(
+        sort: Literal["active", "area", "created", "edited", "read"] = "active",
+    ) -> list[dict[str, Any]]:
+        """The topics (not in the trash), made from data with no model call: id,
+        slug, title, summary, sources (how many), recent (how many of their pages
+        were made in the last 30 days) and newest (the newest of those), area (the
+        top-level tag most common among a topic's sources), starred, created_at,
+        edited_at (the later of its notes' last edit and its synthesis), opened_at
+        (when the PWA last showed it) and updated_at. sort: active (the default:
+        the starred first, then the most recent sources), area (grouped, the
+        biggest first), or created, edited or read (opened_at), newest first."""
+        return enrich.topic_index(store, sort)
 
     @app.get("/api/pages/{key}/topic/sources")
     def topic_sources(key: str) -> list[dict[str, Any]]:

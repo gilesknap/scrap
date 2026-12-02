@@ -10,6 +10,7 @@ import { rendered, renderer } from "./md";
 import { chipRow, globe, headLines } from "./pagehead";
 import { download, share } from "./sharebuttons";
 import { unembedded } from "./sharetext";
+import { STAR_TIP, setStar, starIcon } from "./star";
 import { statusOf, ticks } from "./status";
 import { deletePage, why } from "./swipe";
 import { seenTopic } from "./topicseen";
@@ -220,7 +221,7 @@ export async function page(key: string, signal: AbortSignal, quiet = false): Pro
       // (a tap opens the editor at its Due fold) and its tags (each a search). Read only: its
       // tags and due date are changed in the editor (Edit)
       ...headLines(p),
-      chipRow(p, () => void edit(p, false, true)) ?? "",
+      chipRow(p, () => void edit(p, false, true), p.topic ? starChip(p) : undefined) ?? "",
       // The header's end: one hairline between it and the body
       h("hr", { className: "headend", "aria-hidden": "true" }),
       body,
@@ -244,6 +245,24 @@ export async function page(key: string, signal: AbortSignal, quiet = false): Pro
       h("div", { className: "originals" }, ...files),
       enr?.enrichPanel(p, show, wr?.writeupParts(p, show) ?? null) ?? "",
       h("div", { className: "bar tools" }, ...tools(p, saved, menus)),
+    );
+  };
+
+  // A topic's Star chip: Star, or Starred (filled) once starred; a tap changes it (Undo in
+  // its toast), and the page is shown as it is then
+  const starChip = (p: Page) => {
+    const on = !!p.topic?.starred;
+    return h(
+      "button",
+      {
+        type: "button",
+        className: `star${on ? " on" : ""}`,
+        "aria-pressed": String(on),
+        title: STAR_TIP,
+        onclick: () => void setStar(p.id, p.title, !on, show),
+      },
+      starIcon(),
+      on ? "Starred" : "Star",
     );
   };
 

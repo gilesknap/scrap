@@ -794,7 +794,7 @@
   "page_meta_rev": [
    "table",
    "page_meta_rev",
-   "CREATE TABLE page_meta_rev ( id INTEGER PRIMARY KEY AUTOINCREMENT, page_id TEXT NOT NULL REFERENCES page(id) ON DELETE CASCADE, author TEXT NOT NULL, source TEXT NOT NULL CHECK (source IN ('web', 'mcp')), kind_before TEXT NOT NULL, kind_after TEXT NOT NULL, fixed_before INTEGER NOT NULL CHECK (fixed_before IN (0, 1)), fixed_after INTEGER NOT NULL CHECK (fixed_after IN (0, 1)), tags_before TEXT NOT NULL CHECK (json_type(tags_before) = 'array'), tags_after TEXT NOT NULL CHECK (json_type(tags_after) = 'array'), fields_added TEXT NOT NULL DEFAULT '{}' CHECK (json_type(fields_added) = 'object'), reverts INTEGER REFERENCES page_meta_rev(id), batch_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, fields_was TEXT NOT NULL DEFAULT '{}' CHECK (json_type(fields_was) = 'object'), public_before INTEGER NOT NULL DEFAULT 0 CHECK (public_before IN (0, 1)), public_after INTEGER NOT NULL DEFAULT 0 CHECK (public_after IN (0, 1)))"
+   "CREATE TABLE page_meta_rev ( id INTEGER PRIMARY KEY AUTOINCREMENT, page_id TEXT NOT NULL REFERENCES page(id) ON DELETE CASCADE, author TEXT NOT NULL, source TEXT NOT NULL CHECK (source IN ('web', 'mcp')), kind_before TEXT NOT NULL, kind_after TEXT NOT NULL, fixed_before INTEGER NOT NULL CHECK (fixed_before IN (0, 1)), fixed_after INTEGER NOT NULL CHECK (fixed_after IN (0, 1)), tags_before TEXT NOT NULL CHECK (json_type(tags_before) = 'array'), tags_after TEXT NOT NULL CHECK (json_type(tags_after) = 'array'), fields_added TEXT NOT NULL DEFAULT '{}' CHECK (json_type(fields_added) = 'object'), reverts INTEGER REFERENCES page_meta_rev(id), batch_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, fields_was TEXT NOT NULL DEFAULT '{}' CHECK (json_type(fields_was) = 'object'), public_before INTEGER NOT NULL DEFAULT 0 CHECK (public_before IN (0, 1)), public_after INTEGER NOT NULL DEFAULT 0 CHECK (public_after IN (0, 1)), starred_before INTEGER NOT NULL DEFAULT 0 CHECK (starred_before IN (0, 1)), starred_after INTEGER NOT NULL DEFAULT 0 CHECK (starred_after IN (0, 1)))"
   ],
   "page_meta_rev_by_batch": [
    "index",
@@ -884,7 +884,7 @@
   "topic": [
    "table",
    "topic",
-   "CREATE TABLE topic ( page_id TEXT PRIMARY KEY REFERENCES page(id) ON DELETE CASCADE, key TEXT NOT NULL UNIQUE CHECK (length(key) > 0), created_at TEXT NOT NULL )"
+   "CREATE TABLE topic ( page_id TEXT PRIMARY KEY REFERENCES page(id) ON DELETE CASCADE, key TEXT NOT NULL UNIQUE CHECK (length(key) > 0), created_at TEXT NOT NULL , starred INTEGER NOT NULL DEFAULT 0 CHECK (starred IN (0, 1)), opened_at TEXT)"
   ],
   "topic_run": [
    "table",
@@ -2582,6 +2582,24 @@
      "0",
      0,
      0
+    ],
+    [
+     18,
+     "starred_before",
+     "INTEGER",
+     1,
+     "0",
+     0,
+     0
+    ],
+    [
+     19,
+     "starred_after",
+     "INTEGER",
+     1,
+     "0",
+     0,
+     0
     ]
    ],
    "foreign_keys": [
@@ -3059,6 +3077,24 @@
      null,
      0,
      0
+    ],
+    [
+     3,
+     "starred",
+     "INTEGER",
+     1,
+     "0",
+     0,
+     0
+    ],
+    [
+     4,
+     "opened_at",
+     "TEXT",
+     0,
+     null,
+     0,
+     0
     ]
    ],
    "foreign_keys": [
@@ -3436,5 +3472,5 @@
    ]
   }
  },
- "user_version": 22
+ "user_version": 23
 }

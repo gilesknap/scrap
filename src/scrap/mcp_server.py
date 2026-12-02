@@ -69,15 +69,15 @@ directory (see write). {text}{svg}{purge} The trash tool lists it (with when eac
 is purged), read and revisions show a trashed page read only
 (trashed: true), and {restore}every other tool treats it as absent. edit_meta and
 rename_tag change only kinds and tags (edit_meta's fields are only media_type, status
-and a todo's due and priority; and its public flag, only when the user asks: a public
-page can be read by anyone with its address, with its tags and Claude's write-up and
-summary), of any page: each change is a revision
+and a todo's due and priority; a topic's star; and its public flag, only when the user
+asks: a public page can be read by anyone with its address, with its tags and Claude's
+write-up and summary), of any page: each change is a revision
 (the revisions tool; with no page or batch it lists what changed recently, across
 pages) that revert undoes. Revisions cover only the user's and your changes to text,
 kinds, tags, fields (media_type, status; a todo's due and priority), the public flag,
-and moves into and out of the trash: what scrap's Claude enrichment adds (summary,
-model tags, related pages, a board's write-up; read's by_model) is not in them, and
-revert cannot undo it. Try a bulk change with dry_run first.
+a topic's star, and moves into and out of the trash: what scrap's Claude enrichment
+adds (summary, model tags, related pages, a board's write-up; read's by_model) is not
+in them, and revert cannot undo it. Try a bulk change with dry_run first.
 A page URL (https://<host>/p/<slug>) names the page <slug>: give the URL, or the slug,
 as a tool's page."""
 UNDELETE = """\
