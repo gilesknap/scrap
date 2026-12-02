@@ -239,6 +239,11 @@ def extract(
     its day, the last to until. The minor page lists its sessions instead, unless it is
     the only page.
     """
+    # One root under two names (a symlinked ~/.claude) would read every session twice
+    unique: dict[Path, Path] = {}
+    for r in roots:
+        unique.setdefault(r.resolve(), r)
+    roots = list(unique.values())
     now = datetime.now(UTC)
     until = min(until or now, now)  # a future until would claim sessions not yet had
     start = cover_from or since

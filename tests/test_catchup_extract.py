@@ -204,6 +204,25 @@ def test_since_and_covered_filter(tmp_path):
     assert text.index("b-new") < text.index("a-new")
 
 
+def test_a_root_under_two_names_is_read_once(tmp_path):
+    root = tmp_path / "projects"
+    write(root, "-work-proj", SID_A, [entry("user", "2026-01-02T09:00:00Z", "hello")])
+    alias = tmp_path / "alias"
+    alias.symlink_to(root)
+    out = tmp_path / "out"
+    index = ex.extract(
+        [root, alias],
+        out,
+        t("2026-01-01T00:00:00Z"),
+        until=t("2026-01-03T12:00:00Z"),
+        tz=UTC,
+        min_messages=1,
+        min_bytes=1,
+    )
+    assert index["sessions"][SID_A]["messages"] == 1
+    assert f"- roots: {root}\n" in (out / "2026-01-02.coverage.md").read_text()
+
+
 def test_days_coverage_and_minor_sessions(tmp_path):
     root = tmp_path / "projects"
     big = [
