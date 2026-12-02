@@ -27,7 +27,8 @@ the user's text, and nothing moves a page to the trash or back. Unless uploads a
 revision, only where the user asked for it. The `sc` commands (`/sc-post`,
 `/sc-summarise`, `/sc-find`, `/sc-todos`, `/sc-tidy`, `/sc-undo`, `/sc-write`, `/sc-answer`,
 `/sc-edit`, `/sc-done`, `/sc-recent`; `commands/` in the repository, installed as in
-[](../how-to/connect-claude-code.md)) wrap these tools as short commands.
+[](../how-to/connect-claude-code.md)) wrap these tools as short commands, and the `sc-catchup`
+skill (`/sc-catchup`, in `skills/`) summarises the sessions that have no page yet.
 
 The tools by purpose (a tool in a dashed box is listed only while `SCRAP_MCP_CONTENT_EDIT` is not
 `0`; `add_svg`, dotted, only while `SCRAP_MCP_UPLOAD` is not `0`):
