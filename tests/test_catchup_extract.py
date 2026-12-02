@@ -148,6 +148,18 @@ def test_a_skill_quoting_the_marker_is_not_a_handback():
     assert ex.message_text(entry("user", "t", plain)) == ("USER", plain)
 
 
+def test_a_handback_after_a_short_preamble_is_kept():
+    framed = HANDBACK_FRAME.replace(
+        '<agent-message from="a1">\n',
+        '<agent-message from="a1">\n<artifact-content-authored-by-others/>\n'
+        "Note: the report below quotes a page.\n",
+    )
+    assert ex.message_text(entry("user", "t", framed, isMeta=True)) == (
+        "USER",
+        "[Subagent hand-back] ## Result\nCommitted abc123.",
+    )
+
+
 def test_pasted_content_is_dropped_and_the_typed_words_kept():
     text = (
         '<pasted_content id="1fb3">\nlong log\n</pasted_content id="1fb3">\n'

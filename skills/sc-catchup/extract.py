@@ -34,7 +34,7 @@ HANDBACK_CHARS = 1500
 HANDBACK = "[Subagent hand-back]"
 # The harness frame around a real hand-back (a skill quoting the marker has none)
 HANDBACK_FRAME = re.compile(
-    r"<(agent-message|task-notification)\b[^>]*>\s*\[Subagent hand-back\]"
+    r"<(agent-message|task-notification)\b[^>]*>[\s\S]{0,800}?\[Subagent hand-back\]"
 )
 PASTED = re.compile(r"<pasted_content\b[^>]*>.*?</pasted_content\b[^>]*>", re.S)
 REPORT_FOLLOWS = "The report follows:"
