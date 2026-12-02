@@ -242,6 +242,7 @@ def register_reading(mcp: MCPServer, ctx: Ctx) -> None:
                 ],
                 "topic": topic and {
                     "key": topic["key"],
+                    "starred": topic["starred"],
                     "sources": [
                         {"slug": s["slug"], "title": s["title"],
                          "url": link(s["slug"])}

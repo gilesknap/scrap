@@ -17,10 +17,10 @@ from ..store import (
 )
 
 
-def index(store: Store) -> list[dict[str, Any]]:
-    """The topics, grouped by area (store.topics.index)."""
+def index(store: Store, sort: str = "active") -> list[dict[str, Any]]:
+    """The topics, in sort's order (store.topics.index)."""
     with store.connect() as conn:
-        return topics.index(conn)
+        return topics.index(conn, sort)
 
 
 def sources(store: Store, key: str) -> list[dict[str, Any]]:

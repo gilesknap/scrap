@@ -1,6 +1,7 @@
 // A page's header under its title: what it is and when (one line, or two when there is more
 // to say than its kind), and one row of chips, read only (a todo's due chip, which opens the
-// editor at its Due fold; its tags, each a search), led by the Public chip on a public page.
+// editor at its Due fold; its tags, each a search), led by the Public chip on a public page and
+// a topic's Star.
 import type { Page } from "./api";
 import { foldChips } from "./chipfold";
 import { icon, kindIcon } from "./icons";
@@ -107,13 +108,14 @@ export function headLines(p: Page): HTMLElement[] {
 }
 
 /** One row of chips, all one size, at most two rows (chipfold.ts: "+N" for the rest, "−" to
- * fold them again): a todo's due chip, then its tags (each by its full path, searching for the
- * whole tag with its children: tag:a finds a/b). Beside the due chip the tags are one group
- * (.tagset): they stay together on the line after it when they do not all fit beside it, never
- * one alone. Read only: the due chip opens the editor at its Due fold (due), the tags are
- * changed in the editor. A closed todo with no due date or priority has no due chip (Reopen it
- * first); none at all, and no tags: no row. */
-export function chipRow(p: Page, due: () => void): HTMLElement | null {
+ * fold them again): a topic's Star (star, given), a todo's due chip, then its tags (each by its
+ * full path, searching for the whole tag with its children: tag:a finds a/b). Beside the due
+ * chip the tags are one group (.tagset): they stay together on the line after it when they do
+ * not all fit beside it, never one alone. Read only, but for the Star: the due chip opens the
+ * editor at its Due fold (due), the tags are changed in the editor. A closed todo with no due
+ * date or priority has no due chip (Reopen it first); none at all, no tags and no Star: no
+ * row. */
+export function chipRow(p: Page, due: () => void, star?: HTMLElement): HTMLElement | null {
   const said = p.kind === "todo" ? dueChip(p) : null;
   const offer = p.kind === "todo" && !said && !closed(p);
   // Each tag by its full path, also its accessible name and tooltip; Claude's marked ✦ (CSS),
@@ -133,12 +135,13 @@ export function chipRow(p: Page, due: () => void): HTMLElement | null {
     );
   };
   const tags = p.tags.map(tag);
-  if (!said && !offer && !tags.length && !p.public) return null;
+  if (!said && !offer && !tags.length && !p.public && !star) return null;
   const row = h(
     "p",
     { className: "tags" },
-    // Public first: where the page is
+    // Public first: where the page is; then a topic's Star (star.ts)
     p.public ? publicChip(p) : "",
+    star ?? "",
     // A todo's due chip first: what it is for
     said || offer
       ? h(

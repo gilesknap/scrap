@@ -1,5 +1,5 @@
-"""Claude's topic pages (#261), as stored: which pages are topics, their sources, and
-the index of them all.
+"""Claude's topic pages (#261), as stored: which pages are topics, their sources, the
+owner's star on one, when the PWA last opened one, and the index of them all.
 
 A topic is a real page (kind document) marked by a row in topic; its body is the
 owner's notes, and Claude's synthesis is its write-up (store.writeups). Its sources
@@ -13,14 +13,19 @@ import json
 import re
 import sqlite3
 import unicodedata
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from .constants import REV_INSERT
+from .errors import InvalidError
 from .helpers import new_ulid
 from .roles import IS_TOPIC
 
 NOT_KEY = re.compile(r"[^\w]+|_+")  # what a key keeps: letters and digits, else -
 MAX_KEY = 80
+# The Topics screen's sorts (index); active is the default
+SORTS = ("active", "area", "created", "edited", "read")
+RECENT_DAYS = 30  # active: the sources whose pages were made in these last days
 
 
 def _rows(conn: sqlite3.Connection, sql: str, *args: Any) -> list[dict[str, Any]]:
@@ -55,7 +60,10 @@ def create(
         (page_id, slug, title, stamp, stamp),
     )
     conn.execute(REV_INSERT, (page_id, 1, title, "", author, "web", stamp))
-    conn.execute("INSERT INTO topic VALUES (?, ?, ?)", (page_id, key, stamp))
+    conn.execute(
+        "INSERT INTO topic (page_id, key, created_at) VALUES (?, ?, ?)",
+        (page_id, key, stamp),
+    )
     return page_id
 
 
@@ -170,19 +178,86 @@ def area(tagged: list[tuple[str, str]]) -> str | None:
     return min(counts, key=lambda t: (-counts[t], t)) if counts else None
 
 
-def index(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+def starred(conn: sqlite3.Connection, page_id: str) -> int:
+    """Whether a page is a starred topic (1), else 0 (also a page not a topic)."""
+    row = conn.execute(
+        "SELECT starred FROM topic WHERE page_id = ?", (page_id,)
+    ).fetchone()
+    return row[0] if row else 0
+
+
+def check_star(conn: sqlite3.Connection, page_id: str, slug: str) -> None:
+    """Only a topic is starred: InvalidError for any other page."""
+    if key_of(conn, page_id) is None:
+        raise InvalidError(f"{slug}: only a topic page is starred")
+
+
+def set_star(conn: sqlite3.Connection, page_id: str, on: int) -> None:
+    """Star a topic (1) or take its star off (0); the caller records the revision."""
+    conn.execute("UPDATE topic SET starred = ? WHERE page_id = ?", (on, page_id))
+
+
+def opened(conn: sqlite3.Connection, page_id: str, stamp: str) -> None:
+    """The PWA showed a page: if it is a topic, it was last opened at stamp (the Read
+    sort). Not a revision, and not the page's updated_at."""
+    conn.execute("UPDATE topic SET opened_at = ? WHERE page_id = ?", (stamp, page_id))
+
+
+def _since(days: int) -> str:
+    """The time days ago, as store.now writes times."""
+    then = datetime.now(UTC) - timedelta(days=days)
+    return then.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _ordered(rows: list[dict[str, Any]], sort: str) -> list[dict[str, Any]]:
+    """The rows in sort's order (SORTS): active, the starred first, then those with
+    the most recent sources, the newest of them first; area, grouped by area, the
+    biggest first, those with none last; created, edited and read, the newest first
+    (never opened last). By title within each. Only active lifts the starred out of
+    order. (Python's sort is stable, reversed too: each pass keeps the last's order
+    among its ties, and "" sorts a missing time last.)"""
+    rows = sorted(rows, key=lambda r: (r["title"].casefold(), r["id"]))
+    if sort == "area":
+        size: dict[str | None, int] = {}
+        for r in rows:
+            size[r["area"]] = size.get(r["area"], 0) + 1
+        rows.sort(key=lambda r: (r["area"] is None, -size[r["area"]], r["area"] or ""))
+    elif sort == "active":
+        rows.sort(key=lambda r: r["newest"] or "", reverse=True)
+        rows.sort(key=lambda r: (r["starred"], r["recent"]), reverse=True)
+    else:
+        field = {"created": "created_at", "edited": "edited_at", "read": "opened_at"}
+        rows.sort(key=lambda r: r[field[sort]] or "", reverse=True)
+    return rows
+
+
+def index(conn: sqlite3.Connection, sort: str = "active") -> list[dict[str, Any]]:
     """The topics (not in the trash), made from data with no model call: id, slug,
     title, summary (its synthesis's lead, '' before one), sources (how many are in),
-    updated_at (its synthesis's, else the page's), and area (the top-level tag most
-    common among its sources' tags, None if they have none). Grouped by area, the
-    biggest first, those with none last; by title within one."""
+    updated_at (its synthesis's, else the page's), area (the top-level tag most
+    common among its sources' tags, None if they have none), starred (the owner's
+    star), created_at (the topic's), edited_at (the later of its notes' last edit
+    and its synthesis), opened_at (when the PWA last showed it, None if never),
+    recent (how many of its sources' pages were made in the last RECENT_DAYS days)
+    and newest (when the newest of those was made, None if none). In sort's order
+    (_ordered); InvalidError for a sort not in SORTS."""
+    if sort not in SORTS:
+        raise InvalidError(f"sort must be one of {SORTS}")
     rows = _rows(
         conn,
         "SELECT p.id, p.slug, p.title, coalesce(w.summary, '') AS summary,"
         " coalesce(w.created_at, p.updated_at) AS updated_at,"
+        " t.starred, t.created_at, t.opened_at,"
+        " max(p.updated_at, coalesce(w.created_at, '')) AS edited_at,"
         " (SELECT count(*) FROM topic_source s JOIN page q ON q.id = s.page_id"
         "  WHERE s.topic_id = p.id AND s.excluded = 0 AND q.deleted_at IS NULL)"
         " AS sources,"
+        " (SELECT count(*) FROM topic_source s JOIN page q ON q.id = s.page_id"
+        "  WHERE s.topic_id = p.id AND s.excluded = 0 AND q.deleted_at IS NULL"
+        "  AND q.created_at >= ?) AS recent,"
+        " (SELECT max(q.created_at) FROM topic_source s JOIN page q ON q.id = s.page_id"
+        "  WHERE s.topic_id = p.id AND s.excluded = 0 AND q.deleted_at IS NULL"
+        "  AND q.created_at >= ?) AS newest,"
         " (SELECT json_group_array(json_array(s.page_id, g.tag))"
         "  FROM topic_source s JOIN page q ON q.id = s.page_id"
         "  JOIN tag g ON g.page_id = s.page_id"
@@ -191,17 +266,14 @@ def index(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         " FROM topic t JOIN page p ON p.id = t.page_id"
         " LEFT JOIN writeup w ON w.page_id = p.id"
         " WHERE p.deleted_at IS NULL",
-    )
+        _since(RECENT_DAYS), _since(RECENT_DAYS),
+    )  # fmt: skip
     for r in rows:
         r["area"] = area([(p, t) for p, t in json.loads(r.pop("tags"))])
-    size: dict[str | None, int] = {}
-    for r in rows:
-        size[r["area"]] = size.get(r["area"], 0) + 1
-    rows.sort(key=lambda r: (r["area"] is None, -size[r["area"]], r["area"] or "",
-                             r["title"].casefold(), r["id"]))  # fmt: skip
-    return rows
+        r["starred"] = bool(r["starred"])
+    return _ordered(rows, sort)
 
 
 def areas(conn: sqlite3.Connection) -> dict[str, str | None]:
     """Each topic's area (as index has it), by id, in the order index shows them."""
-    return {row["id"]: row["area"] for row in index(conn)}
+    return {row["id"]: row["area"] for row in index(conn, "area")}

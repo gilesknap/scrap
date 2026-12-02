@@ -348,7 +348,7 @@ repeats the title. Search needs the server.
 - **New from a search.** A search with a tag filter, or a single kind, shows **New** at the right
   end of the top bar. It opens the composer with those tags and that kind filled in (a Note when
   no kind is chosen); cancelling straight away keeps no draft, and the saved page joins the list.
-- **Topics.** `is:topic` groups by area as the Topics tab does (**Group**: Area, None, A–Z), and
+- **Topics.** `is:topic` groups by area as the Topics tab's Area sort does (**Group**: Area, None, A–Z), and
   the Topics tab has a **Refine in Search** button (a filter icon) at the end of its count line
   that opens it here.
 - **Recent.** Tap the empty box for your last ten searches, newest first, filters and all. Tap one
@@ -876,12 +876,21 @@ Each week (with Claude on; see {ref}`ingest-topics`) Claude looks across your pa
 they keep coming back to, such as a tool or a family of systems, and makes a topic page for each,
 citing its sources. They are Claude's, kept apart from your pages.
 
-- **The Topics tab** (`/topics`) lists them grouped by area (the top-level tag most common among a
-  topic's sources, biggest group first; *Other* if the sources have no tags). Each row has title,
-  one-line summary, source count and last change. A dot marks a topic new or changed since you
-  last opened the tab or that topic on this device (kept on the phone; none the first time). The
-  filter box narrows by title, summary and area. With no topics, the tab says what they are and
-  that they come from the weekly pass.
+- **The Topics tab** (`/topics`) lists them in the sort chosen at the end of its count line (kept
+  on this device): **Active**, the default, puts your starred topics first, under *Starred*, then
+  the rest by how many of their sources were made in the last 30 days (the newest first);
+  **Area** groups them by area (the top-level tag most common among a topic's sources, biggest
+  group first; *Other* if the sources have no tags); **Created**, **Edited** (your notes or
+  Claude's synthesis) and **Read** (when you last opened it in the app, on any device; *Not
+  opened yet* last) list them newest first. Only Active lifts the starred topics out of order.
+  Each row has title, one-line summary, a line the sort chose (such as *3 new in 30 days ·
+  12 sources*) and a star at its end. A dot marks a topic new or changed since you last opened
+  the tab or that topic on this device (kept on the phone; none the first time). The filter box
+  narrows by title, summary and area. With no topics, the tab says what they are and that they
+  come from the weekly pass.
+- **Stars.** Tap a row's star, or a topic page's **Star** chip (first in its chip row), to keep it
+  at the top of Active; tap again (*Starred*) to take it off. Each is a change Undo (in its toast)
+  or `revert` takes back, and Claude can star a topic for you over MCP (`edit_meta`).
 - **A topic page** says *Topic · by Claude* under its title (tap *by Claude* for the Topics tab). Its text is
   yours: notes on the topic, empty at first, edited like any page. Claude never writes there.
   Claude's synthesis is in **About this page**: lead as **Summary**, the rest as **In detail**

@@ -1,5 +1,6 @@
-// Claude's topic pages (#261): the Topics tab and its index (grouped by area, filtered, a dot on
-// what changed since this device last looked), the topic page (the Topic by Claude badge, the
+// Claude's topic pages (#261): the Topics tab and its index (sorted, Active by default, or by
+// area; starred first under Active; filtered, a dot on what changed since this device last
+// looked), the topic page (its Star chip, the Topic by Claude badge, the
 // owner's notes first, the synthesis in About this page, its Sources with a ✕ and Put back), a
 // source's Topics line, and the Topic label in search. The topic is synthetic: e2e/topics.py
 // makes one of three notes, its synthesis by a fake Claude.
@@ -25,7 +26,7 @@ function topic(): Made {
 const card = (page: Page) => page.getByRole("region", { name: "About this page" });
 const row = (page: Page, title: string) => page.locator(".topics .list li", { hasText: title });
 
-test("the Topics tab lists topics by area, filters them, and dots what changed", async ({
+test("the Topics tab sorts topics, by area too, filters them, and dots what changed", async ({
   page,
 }) => {
   const t = topic();
@@ -35,9 +36,13 @@ test("the Topics tab lists topics by area, filters them, and dots what changed",
   await tab.click();
   await expect(page).toHaveURL(/\/topics$/);
   await expect(tab).toHaveAttribute("aria-current");
-  // Its row: the title, its synthesis's lead, how many sources and when, under its area
+  // Its row: the title, its synthesis's lead, and under Active (the default) how many sources
+  // were made in the last 30 days, and how many in all
   const r = row(page, t.title);
   await expect(r).toContainText("builds IOCs from YAML");
+  await expect(r).toContainText("3 new in 30 days · 3 sources");
+  // Sorted by Area: how many sources and when, under its area; the sort is kept
+  await page.getByLabel("Sort topics").selectOption("area");
   await expect(r).toContainText("3 sources ·");
   const group = page.locator(".topics section").filter({ hasText: t.title });
   await expect(group.locator("h2")).toHaveText(/^epics · \d+$/);
@@ -78,6 +83,42 @@ test("the Topics tab lists topics by area, filters them, and dots what changed",
     await page.waitForTimeout(400); // the colour transitions done
     expect(await page.evaluate(lowContrast, ""), colorScheme).toEqual([]);
   }
+});
+
+test("a star keeps a topic first under Active, set from the list or its page", async ({ page }) => {
+  const t = topic();
+  const u = topic(); // made last: first under Created
+  await page.goto("/topics");
+  await page.getByLabel("Sort topics").selectOption("active");
+  const heading = page.locator("h2", { hasText: /^Starred/ });
+  const starred = page.locator(".topics section").filter({ has: heading });
+  // Starred from the list: under Starred, said in a toast with Undo
+  const star = row(page, t.title).getByRole("button", { name: `Star ${t.title}` });
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await expect(star).toHaveAttribute("title", "Star to keep at the top of Topics (Active sort)");
+  await star.click();
+  await expect(page.locator(".toast")).toContainText(`Starred: ${t.title}`);
+  await expect(starred.locator(".list li", { hasText: t.title })).toBeVisible();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  // Under Created it keeps its place in that order: no Starred section, its star still filled
+  await page.getByLabel("Sort topics").selectOption("created");
+  await expect(page.locator(".topics h2", { hasText: /^Starred/ })).toHaveCount(0);
+  await expect(page.locator(".topics .list li").first()).toContainText(u.title);
+  await expect(row(page, t.title).locator(".star.on")).toHaveCount(1);
+  // Its page: the Starred chip; tapped, the star comes off
+  await page.goto(`/p/${t.slug}`);
+  const chip = page.locator(".tags .star");
+  await expect(chip).toHaveText("Starred");
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await chip.click();
+  await expect(page.locator(".toast")).toContainText(`Unstarred: ${t.title}`);
+  await expect(page.locator(".tags .star")).toHaveText("Star");
+  // Opened in the app: first under Read
+  await page.goto("/topics");
+  await page.getByLabel("Sort topics").selectOption("read");
+  await expect(page.locator(".topics .list li").first()).toContainText(t.title);
+  await expect(page.locator(".topics .list li").first()).toContainText("Read ");
+  await page.getByLabel("Sort topics").selectOption("active"); // as the other tests expect
 });
 
 test("with no topics, the screen says what topics are and when they come", async ({ page }) => {

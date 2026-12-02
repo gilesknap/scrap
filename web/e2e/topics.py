@@ -12,7 +12,7 @@ import json
 import sys
 
 from scrap import claude, enrich
-from scrap.store import Store, new_ulid, topics, transaction
+from scrap.store import Store, new_ulid, now, topics, transaction
 
 
 def synthesis(word: str):
@@ -44,14 +44,12 @@ def main(data_dir: str) -> None:
         ref = store.capture(c, [], "e2e", [tag])[0]
         sources.append({"id": ref["page_id"], "slug": ref["slug"], "title": title})
     title = f"{word.capitalize()} toolkit"
+    made = now()  # each run's topic is the newest made (the Created sort)
     with store.connect() as conn, transaction(conn):  # as the weekly pass makes one
         slug = store._slug(conn, title)  # noqa: SLF001  one transaction
-        page_id = topics.create(
-            conn, title, word, slug, "claude", "2026-10-25T00:00:00Z"
-        )
+        page_id = topics.create(conn, title, word, slug, "claude", made)
         assert page_id is not None
-        topics.add_sources(conn, page_id, [s["id"] for s in sources], "claude",
-                           "2026-10-25T00:00:00Z")  # fmt: skip
+        topics.add_sources(conn, page_id, [s["id"] for s in sources], "claude", made)
         store.reindex(conn, page_id)
     assert enrich.synthesise(store, synthesis(word), page_id) is None
     print(json.dumps({"slug": slug, "title": title, "word": word, "sources": sources}))

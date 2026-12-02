@@ -15,7 +15,7 @@ from .indexing import enrich_on
 from .roles import is_topic, made_by
 from .titles import titles
 from .todo import cols as todo_cols
-from .topics import key_of, of_page
+from .topics import key_of, of_page, starred
 from .topics import sources as topic_sources
 from .writeups import backlinks as writeup_backlinks
 from .writeups import links as writeup_links
@@ -168,6 +168,7 @@ class PagesMixin(Core):
                 "topics": of_page(conn, page_id),
                 "topic": {
                     "key": key_of(conn, page_id),
+                    "starred": bool(starred(conn, page_id)),
                     "sources": topic_sources(conn, page_id, excluded=True),
                 } if topic else None}  # fmt: skip
 

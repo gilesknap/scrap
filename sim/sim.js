@@ -325,6 +325,7 @@
   };
   // ---------- topics (#261): Claude's topic pages, their sources, and each one's area
   const TOPICS = window.__SIM_TOPICS || {};
+  for (const t of Object.values(TOPICS)) t.opened_at = shiftTime(t.opened_at); // dates move too
   const topicSources = (p) => (TOPICS[p.slug]?.sources ?? []).map((slug) => pages.find((q) => q.slug === slug)).filter((q) => q && !trash.has(q.id));
   // The top-level tag most common among its sources (ties: the first by name), null if none
   const areaOf = (p) => {
@@ -335,7 +336,7 @@
   const topicOf = (p) => {
     const t = TOPICS[p.slug];
     if (!t) return null;
-    return { key: t.key, sources: topicSources(p).map((q) => ({ id: q.id, slug: q.slug, title: q.title, kind: q.kind, added_by: "claude", added_at: p.created_at, excluded: 0 })) };
+    return { key: t.key, starred: !!t.starred, sources: topicSources(p).map((q) => ({ id: q.id, slug: q.slug, title: q.title, kind: q.kind, added_by: "claude", added_at: p.created_at, excluded: 0 })) };
   };
   const topicsOf = (p) => Object.keys(TOPICS).map((slug) => pages.find((q) => q.slug === slug)).filter((t) => t && !trash.has(t.id) && TOPICS[t.slug].sources.includes(p.slug)).map((t) => ({ id: t.id, slug: t.slug, title: t.title }));
   const topicWriteup = (p) => {
@@ -609,6 +610,11 @@
     if ("title" in b || "body" in b) {
       if (b.base_rev !== p.rev) return err(409, "the page changed since you opened it", { rev: p.rev });
     }
+    if (b.starred !== undefined) {
+      // A topic's star (store/topics.py): only a topic's
+      if (!TOPICS[p.slug]) return err(422, `${p.slug}: only a topic page is starred`);
+      TOPICS[p.slug].starred = !!b.starred;
+    }
     if (b.kind !== undefined) {
       p.kind = b.kind;
       p.kind_fixed = 1;
@@ -714,6 +720,13 @@
         return json(null, 204);
       }
     }
+    if ((m = /^\/api\/pages\/([^/]+)\/viewed$/.exec(path)) && method === "POST") {
+      // The PWA opened a page: a topic's opened_at (the Read sort)
+      const p = byKey(decodeURIComponent(m[1]));
+      if (!p || trash.has(p.id)) return err(404, "no such page");
+      if (TOPICS[p.slug]) TOPICS[p.slug].opened_at = nowIso();
+      return json(null, 204);
+    }
     if ((m = /^\/api\/pages\/([^/]+)\/undelete$/.exec(path)) && method === "POST") {
       const p = byKey(decodeURIComponent(m[1]));
       if (!p) return err(404, "no such page");
@@ -782,13 +795,30 @@
       });
     }
     if (path === "/api/topics") {
-      // The topics index: each one's area, the biggest area first (then by name), no area last
-      const rows = live().filter((p) => TOPICS[p.slug]).map((p) => ({ id: p.id, slug: p.slug, title: p.title,
-        summary: TOPICS[p.slug].summary, sources: topicSources(p).length, updated_at: p.updated_at, area: areaOf(p) }));
-      const size = new Map();
-      for (const r of rows) size.set(r.area, (size.get(r.area) || 0) + 1);
-      rows.sort((a, b) => (a.area === null) - (b.area === null) || size.get(b.area) - size.get(a.area) ||
-        String(a.area).localeCompare(String(b.area)) || b.updated_at.localeCompare(a.updated_at));
+      // The topics index, in a sort (store/topics.py): active (the default: starred first, then
+      // the most sources made in the last 30 days, the newest first), area (the biggest area
+      // first, then by name, no area last), or created, edited or read, newest first
+      const since = new Date(Date.now() - 30 * dayMs).toISOString();
+      const rows = live().filter((p) => TOPICS[p.slug]).map((p) => {
+        const fresh = topicSources(p).map((q) => q.created_at).filter((c) => c >= since).sort();
+        return { id: p.id, slug: p.slug, title: p.title, summary: TOPICS[p.slug].summary,
+          sources: topicSources(p).length, updated_at: p.updated_at, area: areaOf(p),
+          starred: !!TOPICS[p.slug].starred, recent: fresh.length, newest: fresh.at(-1) ?? null,
+          created_at: p.created_at, edited_at: p.updated_at, opened_at: TOPICS[p.slug].opened_at ?? null };
+      });
+      const sort = qs.get("sort") || "active";
+      const newest = (k) => (a, b) => String(b[k] ?? "").localeCompare(String(a[k] ?? ""));
+      rows.sort((a, b) => a.title.localeCompare(b.title));
+      if (sort === "area") {
+        const size = new Map();
+        for (const r of rows) size.set(r.area, (size.get(r.area) || 0) + 1);
+        rows.sort((a, b) => (a.area === null) - (b.area === null) || size.get(b.area) - size.get(a.area) ||
+          String(a.area).localeCompare(String(b.area)));
+      } else if (sort === "active") {
+        rows.sort((a, b) => b.starred - a.starred || b.recent - a.recent || newest("newest")(a, b));
+      } else if (["created", "edited", "read"].includes(sort)) {
+        rows.sort(newest({ created: "created_at", edited: "edited_at", read: "opened_at" }[sort]));
+      } else return err(422, "sort must be one of active, area, created, edited or read");
       return json(rows);
     }
     if (path === "/api/tags") {

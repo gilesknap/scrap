@@ -67,11 +67,21 @@ def register_meta(mcp: MCPServer, ctx: Ctx) -> None:
                 )
             ),
         ] = None,
+        starred: Annotated[
+            bool | None,
+            Field(
+                description=(
+                    "Star a topic page (true), which keeps it at the top of the"
+                    " user's Topics screen, or take its star off (false), only when"
+                    " the user asks; refused for a page that is not a topic"
+                )
+            ),
+        ] = None,
         dry_run: DryRun = False,
         limit: BulkLimit = 50,
     ) -> dict[str, Any]:
-        """Change the kind, tags, fields and/or public flag of pages, any page, the
-        user's own too: the pages named, or every page a search query finds (refused
+        """Change the kind, tags, fields, star and/or public flag of pages, any page,
+        the user's own too: the pages named, or every page a search query finds (refused
         if it finds more than limit). A kind given is fixed (ingest and task boxes no
         longer change it), as when the user picks one, and adds that kind's default
         fields it lacks. Tags:
@@ -89,7 +99,10 @@ def register_meta(mcp: MCPServer, ctx: Ctx) -> None:
         change on a public page is published too, when the app next renders it:
         MCP never publishes, so tell the owner); false makes
         pages private and takes them off the public site at once ("unpublish":
-        "pending" if the site could not be reached: scrap finishes it). Nothing
+        "pending" if the site could not be reached: scrap finishes it). starred:
+        only when the user asks; a topic's star, the user's way of marking the
+        topics that matter (the topics tool lists the starred first); refused for
+        a page that is not a topic. Nothing
         else changes: not the title, the text or when it was last updated. Each page
         changed is a revision that revert undoes; quick changes to one named page fold
         into one if they change the same things (its kind and tags, or one field).
@@ -105,8 +118,11 @@ def register_meta(mcp: MCPServer, ctx: Ctx) -> None:
             and not (add_tags or remove_tags or fields)
             and set_tags is None
             and public is None
+            and starred is None
         ):
-            raise ToolError("nothing to change: give a kind, tags, fields or public")
+            raise ToolError(
+                "nothing to change: give a kind, tags, fields, starred or public"
+            )
         if kind is not None and kind not in WRITE_KINDS and kind not in KINDS:
             raise ToolError(f"kind must be one of {WRITE_KINDS} (board is whiteboard)")
         if query is not None:
@@ -124,7 +140,7 @@ def register_meta(mcp: MCPServer, ctx: Ctx) -> None:
             tag_list(add_tags, "a tag"), tag_list(remove_tags, "a tag"),
             None if set_tags is None else tag_list(set_tags, "a tag"), dry_run,
             batch=query is not None,  # else several distinct pages: Store decides
-            fields=fields, public=public,
+            fields=fields, public=public, starred=starred,
         )  # fmt: skip
         out = changes(found, dry_run)
         if public is False and not dry_run:  # committed: unpublish now

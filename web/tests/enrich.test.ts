@@ -57,7 +57,7 @@ it("leaves a topic's sources out of its Related: its Sources fold lists them", (
   });
   const topic = page({
     related: [ref("a"), ref("b"), ref("c", "claude")],
-    topic: { key: "ibek", sources: [source("a"), source("b", 1)] },
+    topic: { key: "ibek", starred: false, sources: [source("a"), source("b", 1)] },
   });
   expect(relatedOf(topic).map((r) => r.id)).toEqual(["c"]);
   // A source page keeps the topic citing it

@@ -331,6 +331,7 @@ def meta_of(row: sqlite3.Row, when: str) -> Meta:
         row[f"fixed_{when}"],
         json.loads(row[f"tags_{when}"]),
         row[f"public_{when}"],
+        row[f"starred_{when}"],
     )
 
 
@@ -343,6 +344,8 @@ def meta_row(row: sqlite3.Row) -> dict[str, Any]:
         "fixed_after": bool(row["fixed_after"]),
         "public_before": bool(row["public_before"]),
         "public_after": bool(row["public_after"]),
+        "starred_before": bool(row["starred_before"]),
+        "starred_after": bool(row["starred_after"]),
         "fields_added": json.loads(row["fields_added"]),
         "fields_was": json.loads(row["fields_was"]),
         "tags_added": [t for t in after if t not in before],

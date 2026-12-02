@@ -156,7 +156,8 @@ def test_topic_hits_carry_their_area_in_the_order_of_the_index(tmp_path):
     assert [(h["title"], h["area"]) for h in hits] == [
         ("Beta", "tech"), ("Zeta", "tech"), ("Alpha", "home"), ("Bare", None),
     ]  # fmt: skip
-    index = client.get("/api/topics").json()  # the same order as the Topics screen
+    # the same order as the Topics screen's Area sort
+    index = client.get("/api/topics", params={"sort": "area"}).json()
     assert [t["title"] for t in index] == [h["title"] for h in hits]
     # an ordinary page has no area key at all
     note = client.post("/api/captures", json={"id": new_ulid(), "text": "tech"}).json()

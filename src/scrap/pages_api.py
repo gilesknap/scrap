@@ -75,6 +75,7 @@ class PageEdit(BaseModel):
     tags_shown: Annotated[list[Text], Field(max_length=MAX_TAGS)] | None = None
     # Public pages (ADR 43): true only sets the flag; false unpublishes at once
     public: StrictBool | None = None
+    starred: StrictBool | None = None  # a topic's star (refused on other pages)
     # A todo's (null clears one): sent or not tells apart, see todo()
     due: Annotated[Text, Field(max_length=10)] | None = None  # YYYY-MM-DD
     priority: Annotated[Text, Field(max_length=10)] | None = None  # high, medium, low
@@ -254,7 +255,7 @@ def add_routes(app: FastAPI, store: Store, limit: int, publisher: Publisher) -> 
         page = store.update_page(
             key, edit.base_rev, edit.title, edit.body, who, edit.kind, edit.fields,
             edit.tags, edit.todo(), tags_shown=edit.tags_shown, uploads=blobs,
-            public=edit.public,
+            public=edit.public, starred=edit.starred,
         )  # fmt: skip
         if blobs and app.state.worker:
             app.state.worker.wake()
@@ -267,9 +268,10 @@ def add_routes(app: FastAPI, store: Store, limit: int, publisher: Publisher) -> 
     @app.patch("/api/pages/{key}", openapi_extra=EDIT_BODY)
     async def edit(key: str, request: Request) -> dict[str, Any]:
         """Change title and/or body (409 if base_rev is not the current revision),
-        and/or the kind, fields, tags, a todo's due date and priority, and public
-        (false unpublishes the page at once: "unpublish": "pending" if the public
-        site could not be reached, and the next reconcile finishes it). JSON, or
+        and/or the kind, fields, tags, a todo's due date and priority, a topic's
+        star (starred) and public (false unpublishes the page at once: "unpublish":
+        "pending" if the public site could not be reached, and the next reconcile
+        finishes it). JSON, or
         multipart/form-data with the edit as JSON in an edit part and file parts
         (images, PDFs, text and Markdown files): each ⟦image N⟧ or ⟦file N⟧ token in
         body is the Nth file's embed or link, saved as one revision."""
