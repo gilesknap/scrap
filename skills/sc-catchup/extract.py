@@ -9,7 +9,8 @@ keeps the user and assistant text of messages after --since, and writes to --out
   "### HH:MM <project folder> <session id, 8 chars> USER|ASSISTANT"
 - minor.md: the same for the minor sessions (fewer than --min-messages messages, or
   under --min-bytes of text, in this run), pooled over every day
-- <day>.coverage.md and minor.coverage.md: the "## Coverage" footer for that page
+- <day>.coverage.md and minor.coverage.md: the "## Coverage" footer for that page (see
+  extract())
 - index.json: per day, per session and for minor.md, the counts, bytes and times
 
 Tool calls and results, system reminders, task notifications and expanded skills are
@@ -31,6 +32,11 @@ from typing import Any
 MESSAGE_CHARS = 6000
 HANDBACK_CHARS = 1500
 HANDBACK = "[Subagent hand-back]"
+# The harness frame around a real hand-back (a skill quoting the marker has none)
+HANDBACK_FRAME = re.compile(
+    r"<(agent-message|task-notification)\b[^>]*>\s*\[Subagent hand-back\]"
+)
+PASTED = re.compile(r"<pasted_content\b[^>]*>.*?</pasted_content\b[^>]*>", re.S)
 REPORT_FOLLOWS = "The report follows:"
 MAX_TAG = 64
 
@@ -102,7 +108,7 @@ def message_text(entry: dict[str, Any]) -> tuple[str, str] | None:
     if not text:
         return None
     if kind == "user":
-        if HANDBACK in text:
+        if HANDBACK_FRAME.search(text):
             report = (
                 text.split(REPORT_FOLLOWS, 1)[-1] if REPORT_FOLLOWS in text else text
             )
@@ -113,6 +119,7 @@ def message_text(entry: dict[str, Any]) -> tuple[str, str] | None:
             return "USER", f"{HANDBACK} {report}"
         if entry.get("isMeta"):  # expanded skills and commands, peer notices
             return None
+        text = PASTED.sub("[pasted]", text).strip()
         if text.startswith("<"):
             command = _command(text)
             return ("USER", command) if command else None
@@ -180,13 +187,20 @@ def render(messages: list[Message], tz: tzinfo | None) -> str:
     )
 
 
-def coverage(start: datetime, end: datetime, messages: list[Message]) -> str:
+def coverage(
+    start: datetime,
+    end: datetime,
+    messages: list[Message],
+    roots: list[Path],
+    scope: str = "all",
+) -> str:
     """The page's machine-read footer: its range, and each session's last message."""
     last: dict[str, datetime] = {}
     for m in messages:
         last[m.session] = max(last.get(m.session, m.ts), m.ts)
     lines = ["## Coverage", "", f"- from: {iso(start)}", f"- to: {iso(end)}"]
-    lines.append("- scope: all")
+    lines.append(f"- scope: {scope}")
+    lines.append("- roots: " + ", ".join(str(r) for r in roots))
     lines += [f"- session {sid}: last {iso(t)}" for sid, t in sorted(last.items())]
     return "\n".join(lines) + "\n"
 
@@ -210,9 +224,17 @@ def extract(
     min_messages: int = 20,
     min_bytes: int = 30_000,
     tz: tzinfo | None = None,
+    cover_from: datetime | None = None,
 ) -> dict[str, Any]:
-    """Write the day files, minor.md, the coverage footers and index.json to out."""
+    """Write the day files, minor.md, the coverage footers and index.json to out.
+
+    The day pages' footers tile cover_from (default since) to until with no gap: each
+    runs from the end of the one before (so across days with no page) to the end of
+    its day, the last to until. The minor page lists its sessions instead, unless it is
+    the only page.
+    """
     until = until or datetime.now(UTC)
+    start = cover_from or since
     sessions = read_sessions(roots, since, covered)
     out.mkdir(parents=True, exist_ok=True)
     days: dict[str, list[Message]] = defaultdict(list)
@@ -235,13 +257,14 @@ def extract(
             "minor": small,
             "days": sorted({f"{m.ts.astimezone(tz):%Y-%m-%d}" for m in s.messages}),
         } | summary(s.messages)
-    for day, messages in sorted(days.items()):
-        start = datetime.combine(datetime.fromisoformat(day), time(), tz)
+    for i, (day, messages) in enumerate(sorted(days.items())):
+        end = datetime.combine(datetime.fromisoformat(day), time(), tz)
         if tz is None:
-            start = start.astimezone()
-        start, end = max(start, since), min(start + timedelta(days=1), until)
+            end = end.astimezone()
+        end = until if i == len(days) - 1 else end + timedelta(days=1)
         (out / f"{day}.md").write_text(render(messages, tz))
-        (out / f"{day}.coverage.md").write_text(coverage(start, end, messages))
+        (out / f"{day}.coverage.md").write_text(coverage(start, end, messages, roots))
+        start = end
         by_bytes: dict[str, int] = defaultdict(int)
         for m in messages:
             by_bytes[index["sessions"][m.session]["project_tag"]] += len(
@@ -253,7 +276,15 @@ def extract(
         } | summary(messages)
     if minor:
         (out / "minor.md").write_text(render(minor, tz))
-        (out / "minor.coverage.md").write_text(coverage(since, until, minor))
+        (out / "minor.coverage.md").write_text(
+            coverage(
+                cover_from or since,
+                until,
+                minor,
+                roots,
+                "listed" if days else "all",
+            )
+        )
         index["minor"] = {"file": "minor.md"} | summary(minor)
     (out / "index.json").write_text(json.dumps(index, indent=1) + "\n")
     return index
@@ -287,6 +318,11 @@ def main(argv: list[str] | None = None) -> int:
         metavar="SESSION=TIME",
         help="a session already summarised up to TIME (repeatable)",
     )
+    p.add_argument(
+        "--cover-from",
+        help="where the first footer starts, if before --since (the days skipped "
+        "by capping the range)",
+    )
     p.add_argument("--min-messages", type=int, default=20)
     p.add_argument("--min-bytes", type=int, default=30_000)
     args = p.parse_args(argv)
@@ -297,6 +333,7 @@ def main(argv: list[str] | None = None) -> int:
         covered=dict(args.covered),
         min_messages=args.min_messages,
         min_bytes=args.min_bytes,
+        cover_from=parse_time(args.cover_from) if args.cover_from else None,
     )
     for day, d in index["days"].items():
         print(

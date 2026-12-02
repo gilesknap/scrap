@@ -139,6 +139,26 @@ def test_handback_keeps_the_report_cut_short():
     assert short == "[Subagent hand-back] ## Result\nCommitted abc123."
 
 
+def test_a_skill_quoting_the_marker_is_not_a_handback():
+    skill = (
+        "Base directory for this skill: /s\nUSER lines starting [Subagent hand-back]"
+    )
+    assert ex.message_text(entry("user", "t", skill, isMeta=True)) is None
+    plain = "what does [Subagent hand-back] mean?"
+    assert ex.message_text(entry("user", "t", plain)) == ("USER", plain)
+
+
+def test_pasted_content_is_dropped_and_the_typed_words_kept():
+    text = (
+        '<pasted_content id="1fb3">\nlong log\n</pasted_content id="1fb3">\n'
+        "why does this fail?"
+    )
+    assert ex.message_text(entry("user", "t", text)) == (
+        "USER",
+        "[pasted]\nwhy does this fail?",
+    )
+
+
 def test_long_messages_are_cut():
     _, text = ex.message_text(entry("assistant", "t", "z" * 10_000))
     assert text == "z" * ex.MESSAGE_CHARS + " …[cut]"
@@ -197,13 +217,45 @@ def test_days_coverage_and_minor_sessions(tmp_path):
     assert index["sessions"][SID_A]["days"] == ["2026-01-01", "2026-01-02"]
     assert (out / "2026-01-01.coverage.md").read_text() == (
         "## Coverage\n\n- from: 2026-01-01T03:00:00Z\n- to: 2026-01-02T00:00:00Z\n"
-        f"- scope: all\n- session {SID_A}: last 2026-01-01T04:00:00Z\n"
+        f"- scope: all\n- roots: {root}\n"
+        f"- session {SID_A}: last 2026-01-01T04:00:00Z\n"
     )
     last_day = (out / "2026-01-02.coverage.md").read_text()
-    assert "- to: 2026-01-03T00:00:00Z\n" in last_day
+    # The last day page runs to the time of the run
+    assert "- from: 2026-01-02T00:00:00Z\n- to: 2026-01-03T12:00:00Z\n" in last_day
     minor = (out / "minor.coverage.md").read_text()
     assert "- from: 2026-01-01T03:00:00Z\n- to: 2026-01-03T12:00:00Z\n" in minor
+    assert "- scope: listed\n" in minor
     assert f"- session {SID_B}: last 2026-01-02T10:00:00Z" in minor
+
+
+def test_day_footers_leave_no_gap(tmp_path):
+    """Days with no page fall in the next page's range; cover_from starts the first."""
+    root = tmp_path / "projects"
+    write(
+        root,
+        "-work-proj",
+        SID_A,
+        [
+            entry("user", "2026-01-01T10:00:00Z", "one"),
+            entry("user", "2026-01-03T10:00:00Z", "three"),
+        ],
+    )
+    out = tmp_path / "out"
+    run(root, out, since="2026-01-01T05:00:00Z", cover_from=t("2025-12-30T00:00:00Z"))
+    first = (out / "2026-01-01.coverage.md").read_text()
+    third = (out / "2026-01-03.coverage.md").read_text()
+    assert "- from: 2025-12-30T00:00:00Z\n- to: 2026-01-02T00:00:00Z\n" in first
+    assert "- from: 2026-01-02T00:00:00Z\n- to: 2026-01-03T12:00:00Z\n" in third
+
+
+def test_a_run_of_only_minor_sessions_covers_its_range(tmp_path):
+    root = tmp_path / "projects"
+    write(root, "-work-proj", SID_A, [entry("user", "2026-01-02T10:00:00Z", "hi")])
+    out = tmp_path / "out"
+    index = run(root, out, min_messages=5)
+    assert index["days"] == {}
+    assert "- scope: all\n" in (out / "minor.coverage.md").read_text()
 
 
 def test_personal_data_flag(tmp_path):

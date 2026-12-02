@@ -139,21 +139,20 @@ rather than a summary line. `tags` are added to the page's existing ones.
 
 `/sc-catchup` reads it to know which sessions already have a summary. Run
 `date +%Y-%m-%dT%H:%M:%S%z; echo "${CLAUDE_CODE_SESSION_ID:-}"` just before writing: the time
-now, then this session's id (empty if Claude Code does not set it: then leave out the `session`
-line). End the page with this section, exactly in this form:
+now, then this session's id. If the id is empty (Claude Code does not set it), leave the footer
+out. Otherwise end the page with this section, exactly in this form:
 
 ```
 ## Coverage
 
-- from: <day only: today at 00:00:00, with the same offset>
 - to: <the time now>
-- scope: <all for day; listed for all>
+- scope: listed
 - session <the session id>: last <the time now>
 ```
 
-`scope: all` says every session is covered from `from` to `to` (`day` asked them all);
-`listed` says only this session is, up to its `last`. With `all`, leave out the `from` line.
-On an append, the footer ends the appended section.
+It says only this session is covered, up to its `last`; `day` lists this session only too,
+since it cannot read the others' transcripts. On an append, the footer ends the appended
+section.
 
 ## 3. Confirm, then post
 

@@ -382,7 +382,7 @@ writes; say "just post" to skip the question.
 
 The summary has a fixed layout: a one-line summary, then Findings, Decisions, Details and Open
 questions. With `all` or `day` it ends with a `## Coverage` section (when it was written, and
-the session's id), so that `/sc-catchup` skips what it already covers; for that it runs one
+this session's id), so that `/sc-catchup` skips this session up to then; for that it runs one
 `date` command. It is a `note` unless it is a task (`todo`) or a longer reference (`doc`), carries
 the repository and date as its origin, and is sent with a random `key` so that a retry does not
 post twice. The command tells Claude to leave out secrets, credentials and private data. It
@@ -413,9 +413,10 @@ account's), and writes one page per day since the last summary, tagged `kind/ses
 (fewer than 20 messages or under 30 kB of text) share one "minor sessions" page; new work on the
 day of the last page is appended to that page as a "Later" section.
 
-Each page ends with a `## Coverage` section, which `/sc-summarise all` and `day` pages carry
-too: the time range it covers and each session's last message time. That is how the next run
-knows where to start; leave it as it is. With no earlier page it asks how far back to go
+Each page ends with a `## Coverage` section: the time range it covers, the transcript folders
+read, and each session's last message time. That is how the next run knows where to start;
+leave it as it is. `/sc-summarise all` and `day` pages carry a shorter one naming only their own
+session, which a catch-up then skips up to that time. With no earlier page it asks how far back to go
 (default 7 days).
 
 The bundled `extract.py` strips the transcripts to their dialogue (no tool output, system
