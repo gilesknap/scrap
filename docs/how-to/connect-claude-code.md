@@ -336,7 +336,7 @@ installer: {ref}`install-dls-claude`).
 | `/sc-edit <page> <change>` | Changes the text of an existing page with `edit_page`: a `dry_run` diff first, then the edit once you agree. `/sc-undo` reverts it. |
 | `/sc-done <todo>` | Ticks off a todo: its task boxes with `edit_page` (the todo becomes `done` when all are ticked), or, with no boxes, its status with `edit_meta`. A `dry_run` first; `/sc-undo` reverts it. |
 | `/sc-recent [period]` | What changed lately (default `1d`), by you and by Claude, from the `revisions` feed and `search`. Read-only. |
-| `/sc-catchup [since <date>]` | Catches scrap up with the Claude Code sessions that have no summary yet: one page per day from where the last one stopped (below). A skill, not a command. Costly: it asks first. |
+| `/sc-catchup [since <date> [until <date>]]` | Catches scrap up with the Claude Code sessions that have no summary yet: one page per day from where the last one stopped (below); `since` and `until` fill a gap instead. A skill, not a command. Costly: it asks first. |
 | `/sc <words>` | An index: searches like `/sc-find`, or lists the commands above. |
 
 Install them for all your projects with one command:

@@ -239,7 +239,8 @@ def extract(
     its day, the last to until. The minor page lists its sessions instead, unless it is
     the only page.
     """
-    until = until or datetime.now(UTC)
+    now = datetime.now(UTC)
+    until = min(until or now, now)  # a future until would claim sessions not yet had
     start = cover_from or since
     sessions = read_sessions(roots, since, covered, until)
     out.mkdir(parents=True, exist_ok=True)

@@ -308,6 +308,18 @@ def test_until_fills_just_a_gap(tmp_path):
     )
 
 
+def test_a_future_until_is_clamped_to_now(tmp_path):
+    root = tmp_path / "projects"
+    write(root, "-work-proj", SID_A, [entry("user", "2026-01-02T10:00:00Z", "hi")])
+    index = ex.extract(
+        [root],
+        tmp_path / "out",
+        t("2026-01-01T00:00:00Z"),
+        until=t("2999-01-01T00:00Z"),
+    )
+    assert t(index["until"]) <= datetime.now(UTC)
+
+
 def test_personal_data_flag(tmp_path):
     private = tmp_path / "private"
     private.mkdir()

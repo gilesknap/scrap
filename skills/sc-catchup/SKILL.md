@@ -1,7 +1,7 @@
 ---
 name: sc-catchup
 description: Catch scrap up with the Claude Code sessions that have no summary yet, one page per day from where the last summary stopped
-argument-hint: "[since YYYY-MM-DD [until YYYY-MM-DD]] [extra transcript roots]"
+argument-hint: "[since <date or ISO time> [until <date or ISO time>]] [extra transcript roots]"
 disable-model-invocation: true
 ---
 
@@ -9,9 +9,10 @@ Bring scrap up to date with this machine's Claude Code sessions: one page per da
 summary, from the transcripts in `~/.claude/projects`. It is costly (step 3 says how much), so
 it only runs when the user types `/sc-catchup`.
 
-Arguments, all optional: a start date (`since 2026-11-25`; otherwise the watermark of step 1),
-an end (`until 2026-11-27`, only with `since`, to fill a gap: the run covers just that range,
-all on new pages, with no Later section and no watermark of its own), and extra transcript folders to read as well (each holding project folders of `*.jsonl`, such as
+Arguments, all optional: a start (`since 2026-11-25`, or an ISO time such as a gap's
+`2026-11-25T14:02:11Z`; otherwise the watermark of step 1), an end (`until`, the same forms,
+only with `since`, to fill a gap: the run covers just that range, all on new pages, with no
+Later section), and extra transcript folders to read as well (each holding project folders of `*.jsonl`, such as
 a second account's read-only `~/claude-account/projects`).
 
 Tools: the scrap tools `tags`, `search`, `read` and `write` (if there are none, say so and point
@@ -61,6 +62,9 @@ page appended to it): each one counts.
 - If the watermark footer's `roots` differ from the roots this run will read, warn the user in one line
   (sessions under a root only one run read are missed or summarised twice).
 - No footer found and no start date given: ask how far back to go, default 7 days.
+- With `until` (a gap-fill run), still do the above, and clamp `until` to the watermark, telling
+  the user if it was later: so the run never moves the watermark, and a time still to come
+  never claims sessions not yet had.
 
 ## 2. Extract
 
@@ -159,7 +163,9 @@ line, the minor-sessions page (whose `to` is the last day page's too) by its tit
 that failed or is missing from here, from its draft, before reporting. List the pages as links
 (title and URL), with any that still failed and why. A page that still fails leaves a gap
 the next run does not fill; name its `from` and `to`, so that
-`/sc-catchup since <gap start> until <gap end>` fills just the gap later.
+`/sc-catchup since <gap start> until <gap end>`, with the footer's ISO times exactly as
+written (a gap can start or end partway through a day), fills just the gap later. That run
+summarises the gap's minor sessions again.
 
 If the user declines a day page, leave out every later day page too (the minor-sessions page
 can still go) and say so: the watermark then stays before that day, and the next run starts
