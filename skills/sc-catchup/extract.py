@@ -132,8 +132,10 @@ def read_sessions(
     roots: list[Path],
     since: datetime,
     covered: dict[str, datetime] | None = None,
+    until: datetime | None = None,
 ) -> dict[str, Session]:
-    """The sessions with messages after since (and after covered[session], if set)."""
+    """The sessions with messages after since (and after covered[session], if set),
+    up to until if given."""
     covered = covered or {}
     sessions: dict[str, Session] = {}
     for root in roots:
@@ -148,7 +150,11 @@ def read_sessions(
                         ts = parse_time(entry["timestamp"])
                     except (ValueError, KeyError, TypeError):
                         continue
-                    if not isinstance(entry, dict) or ts <= after:
+                    if (
+                        not isinstance(entry, dict)
+                        or ts <= after
+                        or (until and ts > until)
+                    ):
                         continue
                     if not session.cwd and isinstance(entry.get("cwd"), str):
                         session.cwd = entry["cwd"]
@@ -235,7 +241,7 @@ def extract(
     """
     until = until or datetime.now(UTC)
     start = cover_from or since
-    sessions = read_sessions(roots, since, covered)
+    sessions = read_sessions(roots, since, covered, until)
     out.mkdir(parents=True, exist_ok=True)
     days: dict[str, list[Message]] = defaultdict(list)
     minor: list[Message] = []
@@ -323,6 +329,11 @@ def main(argv: list[str] | None = None) -> int:
         help="where the first footer starts, if before --since (the days skipped "
         "by capping the range)",
     )
+    p.add_argument(
+        "--until",
+        help="leave out messages after this ISO time or date (to fill a gap); "
+        "default now",
+    )
     p.add_argument("--min-messages", type=int, default=20)
     p.add_argument("--min-bytes", type=int, default=30_000)
     args = p.parse_args(argv)
@@ -333,6 +344,7 @@ def main(argv: list[str] | None = None) -> int:
         covered=dict(args.covered),
         min_messages=args.min_messages,
         min_bytes=args.min_bytes,
+        until=parse_time(args.until) if args.until else None,
         cover_from=parse_time(args.cover_from) if args.cover_from else None,
     )
     for day, d in index["days"].items():

@@ -1,7 +1,7 @@
 ---
 name: sc-catchup
 description: Catch scrap up with the Claude Code sessions that have no summary yet, one page per day from where the last summary stopped
-argument-hint: "[since YYYY-MM-DD] [extra transcript roots]"
+argument-hint: "[since YYYY-MM-DD [until YYYY-MM-DD]] [extra transcript roots]"
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,8 @@ summary, from the transcripts in `~/.claude/projects`. It is costly (step 3 says
 it only runs when the user types `/sc-catchup`.
 
 Arguments, all optional: a start date (`since 2026-11-25`; otherwise the watermark of step 1),
-and extra transcript folders to read as well (each holding project folders of `*.jsonl`, such as
+an end (`until 2026-11-27`, only with `since`, to fill a gap: the run covers just that range,
+all on new pages, with no Later section and no watermark of its own), and extra transcript folders to read as well (each holding project folders of `*.jsonl`, such as
 a second account's read-only `~/claude-account/projects`).
 
 Tools: the scrap tools `tags`, `search`, `read` and `write` (if there are none, say so and point
@@ -57,7 +58,7 @@ page appended to it): each one counts.
 - Each session listed in a `scope: listed` footer with a `last` after the watermark is covered
   up to that `last`: pass it to the script as `--covered <session>=<last>`.
 - The **last page** is the page holding the watermark footer.
-- If its `roots` differ from the roots this run will read, warn the user in one line
+- If the watermark footer's `roots` differ from the roots this run will read, warn the user in one line
   (sessions under a root only one run read are missed or summarised twice).
 - No footer found and no start date given: ask how far back to go, default 7 days.
 
@@ -66,7 +67,8 @@ page appended to it): each one counts.
 ```
 python3 <this skill's folder>/extract.py --since <watermark or start date> \
   --out <scratch folder>/sc-catchup [--roots ~/.claude/projects <extra roots>] \
-  [--covered <session>=<time> ...] [--min-messages 20] [--min-bytes 30000]
+  [--until <end, only to fill a gap>] [--covered <session>=<time> ...] \
+  [--min-messages 20] [--min-bytes 30000]
 ```
 
 It prints one line per day and one for the minor sessions (fewer than `--min-messages`
@@ -152,11 +154,12 @@ The drafting agents post because they already hold their draft and `write` takes
 inline: copying many long bodies through one agent was slow and error-prone. If an agent can
 no longer be reached, post its draft from here, one page at a time.
 
-Then check each page: `search` grep its footer's `- to:` line with `is:claude`. Post any page
+Then check each page with `search` and `is:claude`: a day page by grep of its footer's `- to:`
+line, the minor-sessions page (whose `to` is the last day page's too) by its title. Post any page
 that failed or is missing from here, from its draft, before reporting. List the pages as links
 (title and URL), with any that still failed and why. A page that still fails leaves a gap
-the next run does not fill; `/sc-catchup since <its day>` fills it, but re-covers the later
-days too, so those days get a second page.
+the next run does not fill; name its `from` and `to`, so that
+`/sc-catchup since <gap start> until <gap end>` fills just the gap later.
 
 If the user declines a day page, leave out every later day page too (the minor-sessions page
 can still go) and say so: the watermark then stays before that day, and the next run starts

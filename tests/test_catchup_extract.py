@@ -270,6 +270,44 @@ def test_a_run_of_only_minor_sessions_covers_its_range(tmp_path):
     assert "- scope: all\n" in (out / "minor.coverage.md").read_text()
 
 
+def test_until_fills_just_a_gap(tmp_path):
+    root = tmp_path / "projects"
+    write(
+        root,
+        "-work-proj",
+        SID_A,
+        [
+            entry("user", "2026-01-01T10:00:00Z", "before"),
+            entry("user", "2026-01-02T10:00:00Z", "in the gap"),
+            entry("user", "2026-01-03T10:00:00Z", "after"),
+        ],
+    )
+    out = tmp_path / "out"
+    args = ["--since", "2026-01-02T00:00:00Z", "--until", "2026-01-03T00:00:00Z"]
+    assert (
+        ex.main(
+            [
+                *args,
+                "--roots",
+                str(root),
+                "--out",
+                str(out),
+                "--min-messages",
+                "1",
+                "--min-bytes",
+                "1",
+            ]
+        )
+        == 0
+    )
+    index = json.loads((out / "index.json").read_text())
+    assert list(index["days"]) == ["2026-01-02"]
+    assert "in the gap" in (out / "2026-01-02.md").read_text()
+    assert (
+        "- to: 2026-01-03T00:00:00Z\n" in (out / "2026-01-02.coverage.md").read_text()
+    )
+
+
 def test_personal_data_flag(tmp_path):
     private = tmp_path / "private"
     private.mkdir()
