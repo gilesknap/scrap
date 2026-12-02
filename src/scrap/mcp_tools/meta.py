@@ -72,8 +72,8 @@ def register_meta(mcp: MCPServer, ctx: Ctx) -> None:
             Field(
                 description=(
                     "Star a topic page (true), which keeps it at the top of the"
-                    " user's Topics screen, or take its star off (false); refused"
-                    " for a page that is not a topic"
+                    " user's Topics screen, or take its star off (false), only when"
+                    " the user asks; refused for a page that is not a topic"
                 )
             ),
         ] = None,
@@ -100,9 +100,9 @@ def register_meta(mcp: MCPServer, ctx: Ctx) -> None:
         MCP never publishes, so tell the owner); false makes
         pages private and takes them off the public site at once ("unpublish":
         "pending" if the site could not be reached: scrap finishes it). starred:
-        a topic's star, the user's way of marking the topics that matter (the
-        topics tool lists the starred first); refused for a page that is not a
-        topic. Nothing
+        only when the user asks; a topic's star, the user's way of marking the
+        topics that matter (the topics tool lists the starred first); refused for
+        a page that is not a topic. Nothing
         else changes: not the title, the text or when it was last updated. Each page
         changed is a revision that revert undoes; quick changes to one named page fold
         into one if they change the same things (its kind and tags, or one field).

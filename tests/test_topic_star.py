@@ -186,6 +186,21 @@ def test_the_pwa_opening_a_topic_records_it_and_mcp_read_does_not(store, tmp_pat
         )
 
 
+def test_viewing_a_page_that_is_not_a_topic_writes_nothing(
+    store, tmp_path, monkeypatch
+):
+    t, p = topic(store, "Queues"), note(store)
+    writes: list[str] = []
+    monkeypatch.setattr(
+        topics, "opened", lambda conn, page_id, when: writes.append(page_id)
+    )
+    with TestClient(create_app(tmp_path / "data")) as client:
+        assert client.post(f"/api/pages/{p}/viewed").status_code == 204
+        assert writes == []  # no write transaction for an ordinary page
+        assert client.post(f"/api/pages/{t}/viewed").status_code == 204
+        assert writes == [t]
+
+
 def test_the_mcp_topics_tool_sorts(store):
     topic(store, "Alpha", made_days_ago=2)
     b = topic(store, "Beta", made_days_ago=1)

@@ -195,13 +195,20 @@ export async function topics(): Promise<Node> {
   pick.value = sort;
   const sortName = h("span", {}, SORTS.find(([s]) => s === sort)?.[1] ?? "");
   const sorter = h("label", { className: "tsort" }, sortName, icon("down"), pick);
-  // Asked again: after a sort is chosen, or a star changed (its place may move)
+  // Asked again: after a sort is chosen, or a star changed (its place may move). Only the
+  // latest ask is shown: an earlier one answering late (Created after Read) is dropped
+  let asked = 0;
   const again = async () => {
+    const mine = ++asked;
+    let got: TopicRow[];
     try {
-      rows = await index(sort, signal);
+      got = await index(sort, signal);
     } catch (e) {
-      return list.replaceChildren(problem(e));
+      if (mine === asked) list.replaceChildren(problem(e));
+      return;
     }
+    if (mine !== asked) return;
+    rows = got;
     draw();
   };
   pick.addEventListener(

@@ -69,9 +69,9 @@ directory (see write). {text}{svg}{purge} The trash tool lists it (with when eac
 is purged), read and revisions show a trashed page read only
 (trashed: true), and {restore}every other tool treats it as absent. edit_meta and
 rename_tag change only kinds and tags (edit_meta's fields are only media_type, status
-and a todo's due and priority; a topic's star; and its public flag, only when the user
-asks: a public page can be read by anyone with its address, with its tags and Claude's
-write-up and summary), of any page: each change is a revision
+and a todo's due and priority; a topic's star, only when the user asks; and the public
+flag, only when the user asks: a public page can be read by anyone with its address,
+with its tags and Claude's write-up and summary), of any page: each change is a revision
 (the revisions tool; with no page or batch it lists what changed recently, across
 pages) that revert undoes. Revisions cover only the user's and your changes to text,
 kinds, tags, fields (media_type, status; a todo's due and priority), the public flag,
