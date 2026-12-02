@@ -52,7 +52,11 @@ describe("the warning", () => {
     ]);
     expect(goesWith(page({ tags: [], captures: [] }))).toEqual(["Claude's write-up and summary"]);
     // A topic: its synthesis, drawn from its sources (S6)
-    const topic = page({ tags: [], captures: [], topic: { key: "k", sources: [] } });
+    const topic = page({
+      tags: [],
+      captures: [],
+      topic: { key: "k", starred: false, sources: [] },
+    });
     expect(goesWith(topic)).toEqual([
       "Claude's write-up and summary",
       "Claude's synthesis, which draws on its source pages",
