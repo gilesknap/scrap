@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Capture from your phone (the PWA) &#8212; scrap 1.9.3.dev23+g5b3aea812 documentation</title>
+    <title>Capture from your phone (the PWA) &#8212; scrap 1.9.3.dev28+gd9d3fa3c9 documentation</title>
   
   
   
@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
 
-    <script src="../_static/documentation_options.js?v=0179a171"></script>
+    <script src="../_static/documentation_options.js?v=b5ba20d1"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -1261,7 +1261,7 @@ bookmarks page, <a class="reference internal" href="keep-an-index.html"><span cl
 <li><p><strong>New from a search.</strong> A search with a tag filter, or a single kind, shows <strong>New</strong> at the right
 end of the top bar. It opens the composer with those tags and that kind filled in (a Note when
 no kind is chosen); cancelling straight away keeps no draft, and the saved page joins the list.</p></li>
-<li><p><strong>Topics.</strong> <code class="docutils literal notranslate"><span class="pre">is:topic</span></code> groups by area as the Topics tab does (<strong>Group</strong>: Area, None, A–Z), and
+<li><p><strong>Topics.</strong> <code class="docutils literal notranslate"><span class="pre">is:topic</span></code> groups by area as the Topics tab’s Area sort does (<strong>Group</strong>: Area, None, A–Z), and
 the Topics tab has a <strong>Refine in Search</strong> button (a filter icon) at the end of its count line
 that opens it here.</p></li>
 <li><p><strong>Recent.</strong> Tap the empty box for your last ten searches, newest first, filters and all. Tap one
@@ -1886,12 +1886,21 @@ Boards read before the feature get theirs from <code class="docutils literal not
 they keep coming back to, such as a tool or a family of systems, and makes a topic page for each,
 citing its sources. They are Claude’s, kept apart from your pages.</p>
 <ul class="simple">
-<li><p><strong>The Topics tab</strong> (<code class="docutils literal notranslate"><span class="pre">/topics</span></code>) lists them grouped by area (the top-level tag most common among a
-topic’s sources, biggest group first; <em>Other</em> if the sources have no tags). Each row has title,
-one-line summary, source count and last change. A dot marks a topic new or changed since you
-last opened the tab or that topic on this device (kept on the phone; none the first time). The
-filter box narrows by title, summary and area. With no topics, the tab says what they are and
-that they come from the weekly pass.</p></li>
+<li><p><strong>The Topics tab</strong> (<code class="docutils literal notranslate"><span class="pre">/topics</span></code>) lists them in the sort chosen at the end of its count line (kept
+on this device): <strong>Active</strong>, the default, puts your starred topics first, under <em>Starred</em>, then
+the rest by how many of their sources were made in the last 30 days (the newest first);
+<strong>Area</strong> groups them by area (the top-level tag most common among a topic’s sources, biggest
+group first; <em>Other</em> if the sources have no tags); <strong>Created</strong>, <strong>Edited</strong> (your notes or
+Claude’s synthesis) and <strong>Read</strong> (when you last opened it in the app, on any device; <em>Not
+opened yet</em> last) list them newest first. Only Active lifts the starred topics out of order.
+Each row has title, one-line summary, a line the sort chose (such as <em>3 new in 30 days ·
+12 sources</em>) and a star at its end. A dot marks a topic new or changed since you last opened
+the tab or that topic on this device (kept on the phone; none the first time). The filter box
+narrows by title, summary and area. With no topics, the tab says what they are and that they
+come from the weekly pass.</p></li>
+<li><p><strong>Stars.</strong> Tap a row’s star, or a topic page’s <strong>Star</strong> chip (first in its chip row), to keep it
+at the top of Active; tap again (<em>Starred</em>) to take it off. Each is a change Undo (in its toast)
+or <code class="docutils literal notranslate"><span class="pre">revert</span></code> takes back, and Claude can star a topic for you over MCP (<code class="docutils literal notranslate"><span class="pre">edit_meta</span></code>).</p></li>
 <li><p><strong>A topic page</strong> says <em>Topic · by Claude</em> under its title (tap <em>by Claude</em> for the Topics tab). Its text is
 yours: notes on the topic, empty at first, edited like any page. Claude never writes there.
 Claude’s synthesis is in <strong>About this page</strong>: lead as <strong>Summary</strong>, the rest as <strong>In detail</strong>
