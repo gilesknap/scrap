@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install the scrap slash commands (the sc-*.md files beside this script) into
-# ~/.claude/commands and the skill (skills/scrap-links in the repo) into
-# ~/.claude/skills/scrap-links:
+# ~/.claude/commands and the skills (skills/scrap-links and skills/sc-catchup in the repo,
+# each a folder) into ~/.claude/skills:
 #   curl -fsSL https://github.com/gilesknap/scrap/releases/latest/download/install.sh | sh
 # A scrap-to-gist skill installed by an earlier release (removed by ADR 43) is left alone.
 # The copy attached to a release installs that release's files: the release job rewrites
@@ -24,7 +24,7 @@ mkdir -p "$dest"
 cp "$tmp"/*/commands/*.md "$dest"/
 rm -f "$dest/sc-session.md"  # folded into /sc-summarise all
 echo "Installed: $(cd "$tmp"/*/commands && echo *.md) -> $dest"
-for name in scrap-links; do
+for name in scrap-links sc-catchup; do
     skill=$(echo "$tmp"/*/skills/$name)
     if [ -d "$skill" ]; then
         mkdir -p "$skills"
