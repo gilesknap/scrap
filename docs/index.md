@@ -18,6 +18,11 @@ A video highlighting some of the main features.
 :end-before: <!-- docs include end
 ```
 
+## Connect Codex
+
+See [Connect Codex](how-to/connect-codex.md) to install the skills, search
+prior project notes over MCP.
+
 ## What works today
 
 - **Capture, with no LLM.** Notes, links, photos and files become pages you can list, edit, search,

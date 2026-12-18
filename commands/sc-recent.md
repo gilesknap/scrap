@@ -1,12 +1,12 @@
 ---
-description: What changed in scrap lately, by you and by Claude
+description: What changed in scrap lately, by you and by an assistant
 argument-hint: [period, e.g. 1d, 1w]
 ---
 
 Show what changed in scrap recently. The argument is a period such as `1d`, `3d`, `2w` or `1m`
 (1m is 30 days); the default is `1d`. Read-only: write and edit nothing.
 
-Use ONLY the scrap MCP tools: `search` and `revisions`. If there are none, say so and point to `/sc`.
+Use ONLY the scrap MCP tools: `search`, `read` and `revisions`. If there are none, say so and point to `/sc`.
 
 1. `revisions` with no `page` or `batch` and `limit` 100: the recent-changes feed, newest first.
    `text` rows are text revisions (`author` is `claude` or the user; `source` `mcp` or `web`;
@@ -17,7 +17,7 @@ Use ONLY the scrap MCP tools: `search` and `revisions`. If there are none, say s
    period, including changes (such as a todo ticked off) that the feed does not show as text.
 3. Group by page. One line each, newest first: link as `[Title](url)` (search results have `url` and
    `title`; `meta` feed rows have only `slug`, so `read` the page for its title and `url`), what changed (new, text edited, kind or tags
-   changed), and who: **you** (`web`, the user's own) or **Claude** (`mcp`). For a page seen only in the `search` results, the actor is unknown: say so. End with a
+   changed), and who: **you** (`web`, the user's own) or **an assistant** (`mcp`). For a page seen only in the `search` results, the actor is unknown: say so. End with a
    one-line count. If the feed is full, say there may be more and offer a shorter period.
 4. Enrichment (summaries, model tags, related pages) is not in revisions; do not report it as a
    change by anyone.

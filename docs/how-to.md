@@ -16,9 +16,10 @@ how-to/make-your-own-lists
 ```
 
 ```{toctree}
-:caption: Use it from Claude Code
+:caption: Use it from Codex or Claude Code
 :maxdepth: 1
 
+how-to/connect-codex
 how-to/connect-claude-code
 how-to/connect-claude-sandbox
 how-to/auto-summary-on-compact

@@ -12,6 +12,8 @@ Capture from your phone in seconds, never waiting on an LLM, then see it all in 
 
 **Status:** in daily use, and deployed on Kubernetes.
 
+Codex can use scrap too, over the same MCP server: see [Connect Codex](docs/how-to/connect-codex.md).
+
 <!-- docs include pause: the docs front page has its own Demo section, with a video player -->
 
 ## Demo
